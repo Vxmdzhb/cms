@@ -53,36 +53,6 @@ final class DiagnosticLevelOverrideRepository
     }
 
     /**
-     * Set the level override for a single code.
-     * Pass null to remove the override entirely.
-     *
-     * @return Result<bool>
-     */
-    public function set(string $code, ?DiagnosticLevel $level): Result
-    {
-        try {
-            if ($level === null) {
-                $stmt = $this->pdo->prepare(
-                    'DELETE FROM `diagnostic_level_override` WHERE `code` = :code'
-                );
-                $stmt->execute([':code' => $code]);
-            } else {
-                $stmt = $this->pdo->prepare(
-                    'INSERT INTO `diagnostic_level_override` (`code`, `level`)
-                     VALUES (:code, :level)
-                     ON DUPLICATE KEY UPDATE `level` = VALUES(`level`)'
-                );
-                $stmt->execute([':code' => $code, ':level' => $level->value]);
-            }
-            return Result::ok(true);
-        } catch (\Throwable $e) {
-            return Result::err(null, Diagnostics::of(new DiagnosticVisibilityDbDiagnostic(
-                                                          'astrx.auth/diag_level_override.db_error', DiagnosticLevel::ERROR, $e->getMessage()
-                                                      )));
-        }
-    }
-
-    /**
      * Replace the entire override table in a single transaction.
      * Accepts a map of code → level int value (or null to clear).
      *

@@ -120,29 +120,6 @@ final class NewsRepository
         }
     }
 
-    /**
-     * Fetch a single visible news item by ID.
-     *
-     * @return Result<array<string,mixed>|null>
-     */
-    public function findById(int $id): Result
-    {
-        try {
-            $stmt = $this->pdo->prepare(
-                'SELECT id, title, content, created_at
-                   FROM news
-                  WHERE id = :id AND hidden = 0'
-            );
-            $stmt->execute([':id' => $id]);
-            $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($row === false) { return Result::ok(null); }
-            /** @var array<string,mixed> $row */
-            return Result::ok($row);
-        } catch (PDOException $e) {
-            return Result::err(null, $this->pdoDiagnostic($e));
-        }
-    }
-
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
@@ -177,27 +154,6 @@ final class NewsRepository
             return Result::ok($rows);
         } catch (PDOException $e) {
             return Result::err([], $this->pdoDiagnostic($e));
-        }
-    }
-
-    /**
-     * Fetch a single news item by ID regardless of hidden status.
-     *
-     * @return Result<array<string,mixed>|null>
-     */
-    public function findByIdAdmin(int $id): Result
-    {
-        try {
-            $stmt = $this->pdo->prepare(
-                'SELECT id, title, content, hidden, created_at FROM news WHERE id = :id'
-            );
-            $stmt->execute([':id' => $id]);
-            $fetched = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($fetched === false) { return Result::ok(null); }
-            /** @var array<string,mixed> $fetched */
-            return Result::ok($fetched);
-        } catch (PDOException $e) {
-            return Result::err(null, $this->pdoDiagnostic($e));
         }
     }
 

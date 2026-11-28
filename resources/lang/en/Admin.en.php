@@ -126,7 +126,6 @@ return [
     'admin.btn.mercy'      => 'Mercy',
     'admin.btn.activate'   => 'Activate',
     'admin.btn.deactivate' => 'Deactivate',
-    'admin.btn.promote'    => 'Update role',
     'admin.btn.save'       => 'Save',
     'admin.btn.clear'      => 'Clear',
     'admin.btn.toggle'     => 'Toggle',
@@ -271,14 +270,8 @@ return [
     // ---- Config — Access section headings -----------------------------------
     'admin.config.access.heading'    => 'Access Configuration',
     'admin.config.access.grants'     => 'Permission Grants',
-    'admin.config.access.banlist'    => 'Banlist Routes',
-    'admin.config.access.group'      => 'Group',
     'admin.config.access.permission' => 'Permission',
-    'admin.config.access.granted'    => 'Granted',
     'admin.config.access.admin_note' => 'The ADMIN group always has full access (*) and cannot be edited here.',
-    'admin.config.access.route_key'  => 'Route key',
-    'admin.config.access.add_route'  => 'Add route',
-    'admin.config.access.add_round'  => 'Add round',
 
     // Not separate pages any more (not in AdminService NAV_PAGES):
     //   'admin.nav.config_content'
@@ -290,10 +283,8 @@ return [
     'admin.config.access.prefix_news'    => 'News',
     'admin.config.access.prefix_comment' => 'Comments',
     'admin.config.access.prefix_user'    => 'Users',
-    'admin.config.access.prefix_ban'     => 'Banlist',
     'admin.config.access.prefix_api'     => 'API keys',
     'admin.config.access.prefix_admin'   => 'Admin panel',
-    'admin.config.access.add_group'       => 'Add group',
     'admin.config.access.delete_group'    => 'Delete group',
     'admin.config.access.new_group_name'  => 'New group name',
 
@@ -309,7 +300,6 @@ return [
     'admin.config.access.level_for'               => 'Level of {code}',
 
     // ---- Config — Content section headings ----------------------------------
-    'admin.config.content.heading' => 'Content Configuration',
     'admin.config.content.news'    => 'News Pagination',
 
     // ---- Config — Comments section headings ---------------------------------
@@ -375,13 +365,8 @@ return [
     'admin.comments.show_hidden'   => 'Show hidden',
     'admin.comments.hidden_only'   => 'Hidden only',
     'admin.comments.visible_only'  => 'Visible only',
-    'admin.comments.mutes'         => 'Active mutes',
-    'admin.comments.mute_expires'  => 'Expires',
-    'admin.comments.lift_mute'     => 'Lift mute',
-    'admin.comments.mute_lifted'   => 'Mute lifted.',
 
     // ---- Users --------------------------------------------------------------
-    'admin.users.edit_heading'      => 'Edit user',
     'admin.users.updated'           => 'User updated.',
     'admin.users.deleted'              => 'User action applied.',
     'admin.users.force_logout'         => 'Force logout',
@@ -455,7 +440,6 @@ return [
     'admin.pages.index'             => 'Index',
     'admin.pages.follow'            => 'Follow',
     'admin.pages.parent'            => 'Parent page',
-    'admin.pages.note'              => 'Routing-critical fields (url_id, file_name) affect URL resolution.',
     'admin.pages.routing_warning'   => 'Changing url_id or file_name affects routing. Make sure you know what you are doing.',
     'admin.pages.added'             => 'Page added.',
     'admin.pages.updated'           => 'Page updated.',
@@ -657,14 +641,9 @@ return [
     'admin.lang.heading'                 => 'Languages',
     'admin.lang.intro'                   => 'Edit the interface translations for every module and core domain, or add a new language. Each domain lists its keys with one editable column per installed locale.',
     'admin.lang.installed'               => 'Installed languages:',
-    'admin.lang.modules'                 => 'Module text',
-    'admin.lang.core'                    => 'Core text',
-    'admin.lang.edit'                    => 'Edit',
-    'admin.lang.disabled'                => 'module disabled',
     'admin.lang.editing'                 => 'Editing',
     'admin.lang.key'                     => 'Key',
     'admin.lang.save'                    => 'Save translations',
-    'admin.lang.back'                    => '← All domains',
     'admin.lang.readonly'                => 'This domain contains dynamic entries and cannot be edited here.',
     'admin.lang.saved'                   => 'Translations saved.',
     'admin.lang.save_failed'             => 'Could not save the translations — check the diagnostics panel.',
@@ -677,9 +656,6 @@ return [
     'admin.lang.add_failed'              => 'Could not add the language — it may already exist or the code is invalid.',
     'admin.lang.lang_added'              => 'Language "{code}" added and enabled.',
     'admin.lang.lang_added_unregistered' => 'Language "{code}" files were created, but registering it in the config failed — add it under Config → System.',
-    'admin.lang.back_langs'              => '← Languages for this domain',
-    'admin.lang.choose_lang'             => 'Choose a language to edit for',
-    'admin.lang.choose_lang_intro'       => 'Pick a language. The default language is edited on its own; any other is shown beside the default for reference.',
     'admin.lang.default_badge'           => 'default',
     'admin.lang.reference'               => 'reference',
     'admin.lang.manage_langs'            => 'Manage languages',

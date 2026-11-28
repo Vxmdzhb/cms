@@ -88,15 +88,6 @@ final class UserRepository
         );
     }
 
-    /** @return Result<bool> */
-    public function updateType(string $hexId, int $type): Result
-    {
-        return $this->exec(
-            'UPDATE `user` SET `type` = :t WHERE `id` = UNHEX(:id)',
-            [':t' => $type, ':id' => $hexId],
-        );
-    }
-
     /**
      * Fetch public profile data for a given hex user ID.
      * Returns only columns safe to display publicly.
@@ -435,24 +426,6 @@ final class UserRepository
         }
     }
 
-    /** The dedicated 2FA-challenge failure counter for an account (0 if unreadable). */
-    public function totpFailCountFor(string $hexId): int
-    {
-        $r = $this->fetchOne(
-            'SELECT `totp_fail_count` FROM `user` WHERE `id` = UNHEX(:id)',
-            [':id' => $hexId],
-        );
-        if (!$r->isOk()) {
-            return 0;
-        }
-        $row = $r->unwrap();
-        if (!is_array($row)) {
-            return 0;
-        }
-        $v = $row['totp_fail_count'] ?? 0;
-        return is_int($v) ? $v : (is_numeric($v) ? (int) $v : 0);
-    }
-
     /** @return Result<bool> */
     public function bumpTotpFail(string $hexId): Result
     {
@@ -767,7 +740,6 @@ final class UserRepository
         $row = $result->unwrap();
         return Result::ok($row !== null ? (is_scalar($row['password']) ? (string)$row['password'] : '') : null);
     }
-
 
     // -------------------------------------------------------------------------
     // Deletion

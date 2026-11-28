@@ -23,35 +23,6 @@ final class DiagnosticVisibilityRepository
     }
 
     /**
-     * Check whether a single group can see a diagnostic code.
-     * @return Result<bool>
-     */
-    public function canSee(string $code, string $groupName)
-    : Result {
-        try {
-            $stmt = $this->pdo->prepare(
-                'SELECT 1 FROM `diagnostic_visibility`
-                 WHERE `code` = :code AND `group_name` = :group
-                 LIMIT 1'
-            );
-            $stmt->execute([':code' => $code, ':group' => $groupName]);
-
-            return Result::ok($stmt->fetchColumn() !== false);
-        } catch (\Throwable $e) {
-            return Result::err(
-                false,
-                Diagnostics::of(
-                    new DiagnosticVisibilityDbDiagnostic(
-                        'astrx.auth/diag_visibility.db_error',
-                        DiagnosticLevel::ERROR,
-                        $e->getMessage()
-                    )
-                )
-            );
-        }
-    }
-
-    /**
      * Return all (code, group_name) visibility rows as a nested map:
      *   code → list<group_name>
      * Used by the admin UI to build the matrix.

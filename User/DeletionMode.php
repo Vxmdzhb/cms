@@ -32,24 +32,4 @@ enum DeletionMode: string
     case HARD_REDACT     = 'hard_redact';
     case FULL_DELETE     = 'full_delete';
 
-    /** Whether this mode still leaves the user row in the database. */
-    public function keepsRow(): bool
-    {
-        return $this !== self::FULL_DELETE;
-    }
-
-    /** Whether this mode redacts or hides content from public view. */
-    public function hidesContent(): bool
-    {
-        return match ($this) {
-            self::SOFT_REDACT, self::HARD_REDACT, self::KEEP_SUSPENDED => true,
-            default => false,
-        };
-    }
-
-    /** Whether the account can still log in under this mode. */
-    public function allowsLogin(): bool
-    {
-        return $this === self::NONE;
-    }
 }

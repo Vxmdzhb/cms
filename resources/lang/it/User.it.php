@@ -207,7 +207,6 @@ return [
     'user.settings.theme_desc'             => 'Scegli come appare il sito per te. "Predefinito" significa usa il tema globale del sito.',
     'user.settings.theme_default'          => 'Predefinito (usa il tema del sito)',
     'user.settings.theme_saved'            => 'Preferenza tema salvata.',
-    'user.settings.theme_invalid'          => 'Questo tema non è installato.',
 
     // ---- Chiavi API ------------------------------------------------
     'user.settings.api_keys'                => 'Chiavi API',

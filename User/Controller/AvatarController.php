@@ -54,8 +54,7 @@ final class AvatarController extends AbstractController implements ReadsPathSegm
         $seed = $params['seed'] ?? (is_scalar($vseed = $this->request->query()->get('seed') ?? '') ? (string)$vseed : '');
         if ($seed !== '') {
             if (!ctype_xdigit($seed)) {
-                http_response_code(400);
-                exit;
+                return $this->badRequest();
             }
             if ($this->avatarService->useIdenticons()) {
                 $b64 = $this->identicon->render($seed);
@@ -65,8 +64,7 @@ final class AvatarController extends AbstractController implements ReadsPathSegm
                 echo $png;
                 exit;
             }
-            http_response_code(404);
-            exit;
+            return $this->notFound();
         }
 
         // ── Registered user avatar ────────────────────────────────────────
@@ -74,8 +72,7 @@ final class AvatarController extends AbstractController implements ReadsPathSegm
                  : ($params['uid'] ?? (is_scalar($vuid = $this->request->query()->get('uid') ?? '') ? (string)$vuid : ''));
 
         if ($hexId === '' || !ctype_xdigit($hexId) || strlen($hexId) !== 32) {
-            http_response_code(404);
-            exit;
+            return $this->notFound();
         }
 
         // Custom avatar on disk?
@@ -110,7 +107,6 @@ final class AvatarController extends AbstractController implements ReadsPathSegm
             exit;
         }
 
-        http_response_code(404);
-        exit;
+        return $this->notFound();
     }
 }

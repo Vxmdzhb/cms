@@ -95,7 +95,6 @@ return [
     'admin.btn.mercy'      => 'Grazia',
     'admin.btn.activate'   => 'Attiva',
     'admin.btn.deactivate' => 'Disattiva',
-    'admin.btn.promote'    => 'Aggiorna ruolo',
     'admin.btn.save'       => 'Salva',
     'admin.btn.clear'      => 'Cancella',
     'admin.btn.toggle'     => 'Attiva/disattiva',
@@ -121,7 +120,6 @@ return [
     'admin.btn.unflag'          => 'Rimuovi segnalazione',
 
     // ---- Users --------------------------------------------------------------
-    'admin.users.edit_heading'     => 'Modifica utente',
     'admin.users.updated'          => 'Utente aggiornato.',
     'admin.users.deleted'          => 'Utente eliminato.',
     'admin.users.force_logout'      => 'Forza logout',
@@ -194,7 +192,6 @@ return [
     'admin.pages.index'             => 'Indicizza',
     'admin.pages.follow'            => 'Segui',
     'admin.pages.parent'            => 'Pagina padre',
-    'admin.pages.note'              => 'I campi url_id e file_name influiscono sul routing.',
     'admin.pages.routing_warning'   => 'Cambiare url_id o file_name influisce sul routing. Assicurati di sapere cosa stai facendo.',
     'admin.pages.added'             => 'Pagina aggiunta.',
     'admin.pages.updated'           => 'Pagina aggiornata.',
@@ -241,10 +238,6 @@ return [
     'admin.audit.chain_intact'   => 'Catena di audit integra — voci verificate:',
     'admin.audit.chain_broken'   => 'CATENA DI AUDIT COMPROMESSA — manomissione rilevata alla voce',
 
-    'admin.comments.mutes'       => 'Silenziamenti attivi',
-    'admin.comments.mute_expires'=> 'Scade il',
-    'admin.comments.lift_mute'   => 'Rimuovi silenziamento',
-    'admin.comments.mute_lifted' => 'Silenziamento rimosso.',
 
 
     // ---- Bug-fix additions -------------------------------------------
@@ -548,21 +541,13 @@ return [
     // ---- Config — Access section headings -----------------------------------
     'admin.config.access.heading'    => 'Configurazione degli accessi',
     'admin.config.access.grants'     => 'Autorizzazioni concesse',
-    'admin.config.access.banlist'    => 'Rotte della lista dei ban',
-    'admin.config.access.group'      => 'Gruppo',
     'admin.config.access.permission' => 'Autorizzazione',
-    'admin.config.access.granted'    => 'Concessa',
     'admin.config.access.admin_note' => 'Il gruppo ADMIN ha sempre accesso completo (*) e non può essere modificato qui.',
-    'admin.config.access.route_key'  => 'Chiave rotta',
-    'admin.config.access.add_route'  => 'Aggiungi rotta',
-    'admin.config.access.add_round'  => 'Aggiungi round',
     'admin.config.access.prefix_news'    => 'Notizie',
     'admin.config.access.prefix_comment' => 'Commenti',
     'admin.config.access.prefix_user'    => 'Utenti',
-    'admin.config.access.prefix_ban'     => 'Banlist',
     'admin.config.access.prefix_api'     => 'Chiavi API',
     'admin.config.access.prefix_admin'   => 'Pannello admin',
-    'admin.config.access.add_group'       => 'Aggiungi gruppo',
     'admin.config.access.delete_group'    => 'Elimina gruppo',
     'admin.config.access.new_group_name'  => 'Nome nuovo gruppo',
     'admin.config.access.new_route_key'          => 'Nuova chiave rotta',
@@ -576,7 +561,6 @@ return [
     'admin.config.access.level_for'               => 'Livello di {code}',
 
     // ---- Config — Content section headings ----------------------------------
-    'admin.config.content.heading' => 'Configurazione dei contenuti',
     'admin.config.content.news'    => 'Paginazione delle notizie',
 
     // ---- Config — Comments section headings ---------------------------------
@@ -652,14 +636,9 @@ return [
     'admin.lang.heading'                 => 'Lingue',
     'admin.lang.intro'                   => 'Modifica le traduzioni dell\'interfaccia per ogni modulo e dominio principale, oppure aggiungi una nuova lingua. Ogni dominio elenca le sue chiavi con una colonna modificabile per ciascuna lingua installata.',
     'admin.lang.installed'               => 'Lingue installate:',
-    'admin.lang.modules'                 => 'Testo dei moduli',
-    'admin.lang.core'                    => 'Testo principale',
-    'admin.lang.edit'                    => 'Modifica',
-    'admin.lang.disabled'                => 'modulo disattivato',
     'admin.lang.editing'                 => 'Modifica di',
     'admin.lang.key'                     => 'Chiave',
     'admin.lang.save'                    => 'Salva le traduzioni',
-    'admin.lang.back'                    => '← Tutti i domini',
     'admin.lang.readonly'                => 'Questo dominio contiene voci dinamiche e non può essere modificato qui.',
     'admin.lang.saved'                   => 'Traduzioni salvate.',
     'admin.lang.save_failed'             => 'Impossibile salvare le traduzioni — controlla il pannello diagnostica.',
@@ -672,9 +651,6 @@ return [
     'admin.lang.add_failed'              => 'Impossibile aggiungere la lingua — potrebbe già esistere o il codice non è valido.',
     'admin.lang.lang_added'              => 'Lingua "{code}" aggiunta e attivata.',
     'admin.lang.lang_added_unregistered' => 'I file della lingua "{code}" sono stati creati, ma la registrazione nella configurazione è fallita — aggiungila in Configurazione → Sistema.',
-    'admin.lang.back_langs'              => '← Lingue per questo dominio',
-    'admin.lang.choose_lang'             => 'Scegli una lingua da modificare per',
-    'admin.lang.choose_lang_intro'       => 'Scegli una lingua. La lingua predefinita si modifica da sola; qualsiasi altra viene mostrata accanto alla predefinita come riferimento.',
     'admin.lang.default_badge'           => 'predefinita',
     'admin.lang.reference'               => 'riferimento',
     'admin.lang.manage_langs'            => 'Gestisci le lingue',

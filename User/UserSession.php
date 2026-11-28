@@ -381,20 +381,6 @@ final class UserSession implements Identity, ThemePreference
         $_SESSION[self::KEY] = $sess;
     }
 
-    /**
-     * Called after an admin changes this user's group mid-session.
-     * Forces session ID regeneration on the next request from this session.
-     */
-    public function updateType(int $type): void
-    {
-        $sess = $_SESSION[self::KEY] ?? null;
-        if (!is_array($sess)) { return; }
-        /** @var array<string,mixed> $sess */
-        $sess['type'] = $type;
-        $_SESSION[self::KEY]    = $sess;
-        $_SESSION['_regen_force'] = true;
-    }
-
     /** Called after avatar upload / removal. */
     public function updateAvatar(bool $hasAvatar): void
     {

@@ -30,8 +30,7 @@ final class ZkpClientController extends AbstractController
     {
         $body = is_file(self::FILE) ? file_get_contents(self::FILE) : false;
         if ($body === false) {
-            http_response_code(404);
-            exit;
+            return $this->notFound();
         }
         header('Content-Type: text/x-python; charset=utf-8');
         header('Content-Disposition: attachment; filename="zkp_client.py"');

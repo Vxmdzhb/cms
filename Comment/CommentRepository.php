@@ -334,40 +334,6 @@ final class CommentRepository
         } catch (PDOException $e) { return $this->err($e); }
     }
 
-    /** @return Result<list<array<string,mixed>>> */
-    public function listMutes(): Result
-    {
-        try {
-            $stmt = $this->pdo->query(
-                "SELECT m.id, LOWER(HEX(m.user_id)) AS user_id, m.ip, m.page_id,
-                        m.expires_at, u.username
-                   FROM mute m LEFT JOIN user u ON u.id = m.user_id
-                  WHERE m.expires_at > NOW() ORDER BY m.expires_at DESC"
-            );
-            assert($stmt !== false);
-            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            /** @var list<array<string,mixed>> $rows */
-            foreach ($rows as &$row) {
-                $ipVal = $row['ip'] ?? null;
-                $row['ip_display'] = ($ipVal !== null && is_string($ipVal))
-                    ? (inet_ntop($ipVal) ?: bin2hex($ipVal)) : null;
-            }
-            unset($row);
-            return Result::ok($rows);
-        } catch (PDOException $e) { return $this->err($e); }
-    }
-
-    /** @return Result<bool> */
-    public function deleteMute(int $id): Result
-    {
-        try {
-            $this->pdo->prepare('DELETE FROM mute WHERE id = :id')->execute([':id' => $id]);
-            return Result::ok(true);
-        } catch (PDOException $e) { return $this->err($e); }
-    }
-
-
-
     /** @return Result<never> */
     private function err(PDOException $e): Result
     {
