@@ -142,4 +142,11 @@ return [
         fn(DiagnosticInterface $d, Translator $t): string =>
         'Il modello dell\'email è mancante, quindi non è stato inviato alcun messaggio. '
         . 'Verifica che resources/template/email/ sia installato.',
+
+    // Admin > Banlist: il visitatore, il suo account o il suo indirizzo è bandito.
+    'astrx.user/banned' =>
+        function (DiagnosticInterface $d, Translator $t): string {
+            assert($d instanceof \AstrX\User\Ban\BannedDiagnostic);
+            return $d->ban()->message($t);
+        },
 ];

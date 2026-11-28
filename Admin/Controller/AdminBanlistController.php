@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace AstrX\Admin\Controller;
 
 use AstrX\Admin\AuditLogger;
-use AstrX\Admin\BanlistRepository;
+use AstrX\User\Ban\BanlistRepository;
 use AstrX\Auth\Gate;
 use AstrX\Config\Config;
 use AstrX\Config\ConfigWriter;
@@ -21,13 +21,18 @@ use AstrX\Session\PrgHandler;
 use AstrX\Template\TemplateVars;
 use AstrX\Kernel\AbstractController;
 use AstrX\Admin\AdminPermission;
+use AstrX\User\UserRepository;
 
 /**
  * Admin banlist management.
  *
  * Two sections:
- *   1. Bans    — add / edit (?edit=N) / activate / delete
+ *   1. Bans    — add / edit (/edit/N) / activate / deactivate / delete
  *   2. Routes  — add route / delete route / add round / edit round / delete round
+ *
+ * Permissions: the page needs admin.banlist; adding, editing and activating a
+ * ban need ban.create; deactivating and deleting one need ban.revoke; the
+ * routes are access configuration (admin.config.access).
  *
  * Route schedules live in BanlistRepository.config.php and are written via ConfigWriter.
  * BanlistRepository provides listRoutes() from the injected config, no DB involved.
@@ -51,6 +56,7 @@ final class AdminBanlistController extends AbstractController
         private readonly FlashBag              $flash,
         private readonly Translator            $t,
         private readonly AuditLogger           $audit,
+        private readonly UserRepository        $users,
     ) {
         parent::__construct($collector);
     }
@@ -91,13 +97,17 @@ final class AdminBanlistController extends AbstractController
 
         $action = self::mStr($posted, 'action', '');
 
-        // The page is gated on ADMIN_BANLIST (ban moderation), but adding
-        // / editing / deleting route + round CONFIG (the schedule written to
-        // BanlistRepository.config.php) is access configuration and must require
-        // the stronger ADMIN_CONFIG_ACCESS on top of it.
-        $routeConfigActions = ['add_route', 'delete_route', 'add_round', 'update_round', 'delete_round'];
-        if (in_array($action, $routeConfigActions, true)
-            && $this->gate->cannot(AdminPermission::CONFIG_ACCESS)) {
+        // The page is gated on ADMIN_BANLIST; each change needs its own grant.
+        // Route and round changes are access configuration (the schedule written
+        // to BanlistRepository.config.php), so they need ADMIN_CONFIG_ACCESS.
+        $needed = match ($action) {
+            'ban', 'update_ban', 'activate' => AdminPermission::BAN_CREATE,
+            'deactivate', 'delete_ban'      => AdminPermission::BAN_REVOKE,
+            'add_route', 'delete_route', 'add_round', 'update_round', 'delete_round'
+                                            => AdminPermission::CONFIG_ACCESS,
+            default                         => null,
+        };
+        if ($needed !== null && $this->gate->cannot($needed)) {
             $this->flash->set('error', $this->t->t('admin.forbidden'));
             return '';
         }
@@ -109,15 +119,27 @@ final class AdminBanlistController extends AbstractController
                 $value  = trim(self::mStr($posted, 'value', ''));
                 $reason = trim(self::mStr($posted, 'reason', ''));
                 $route  = trim(self::mStr($posted, 'route', ''));
-                $end    = self::mNullableTrimmed($posted, 'end');
+                $end    = self::parseEnd(self::mNullableTrimmed($posted, 'end'));
                 if ($value === '' || $reason === '' || $route === '') {
                     $this->flash->set('error', $this->t->t('admin.banlist.required_fields'));
                     break;
+                }
+                if ($end === false) {
+                    $this->flash->set('error', $this->t->t('admin.banlist.invalid_end'));
+                    break;
+                }
+                if ($type === 'user') {
+                    $value = $this->userIdFor($value);
+                    if ($value === '') {
+                        $this->flash->set('error', $this->t->t('admin.banlist.no_such_user'));
+                        break;
+                    }
                 }
                 $r = match ($type) {
                     'ip'    => $this->banlist->banCidr($value, $reason, $route, $end),
                     'email' => $this->banlist->banEmail($value, $reason, $route, $end),
                     'user'  => $this->banlist->banUser($value, $reason, $route, $end),
+                    'nick'  => $this->banlist->banNick($value, $reason, $route, $end),
                     default => null,
                 };
                 if ($r !== null) {
@@ -138,10 +160,14 @@ final class AdminBanlistController extends AbstractController
                 }
                 $reason = trim(self::mStr($posted, 'reason', ''));
                 $route  = trim(self::mStr($posted, 'route', ''));
-                $end    = self::mNullableTrimmed($posted, 'end');
+                $end    = self::parseEnd(self::mNullableTrimmed($posted, 'end'));
                 $active = self::mBool($posted, 'active');
                 if ($reason === '' || $route === '') {
                     $this->flash->set('error', $this->t->t('admin.banlist.required_fields'));
+                    break;
+                }
+                if ($end === false) {
+                    $this->flash->set('error', $this->t->t('admin.banlist.invalid_end'));
                     break;
                 }
                 $r = $this->banlist->updateBan($banId, $reason, $route, $end, $active);
@@ -200,6 +226,10 @@ final class AdminBanlistController extends AbstractController
                 $key = trim(self::mStr($posted, 'route_key', ''));
                 if ($key === '') {
                     $this->flash->set('error', $this->t->t('admin.banlist.route_key_required'));
+                    break;
+                }
+                if (preg_match('/\A[a-z0-9_]{1,64}\z/', $key) !== 1) {
+                    $this->flash->set('error', $this->t->t('admin.banlist.route_key_invalid'));
                     break;
                 }
                 $routes = $this->loadRoutes();
@@ -318,18 +348,52 @@ final class AdminBanlistController extends AbstractController
         $routeOptions = $this->buildRouteOptions($rawRoutes);
 
         // Decorate bans.
+        $canCreate = $this->gate->can(AdminPermission::BAN_CREATE);
+        $canRevoke = $this->gate->can(AdminPermission::BAN_REVOKE);
         $banList = [];
         foreach ($rawBans as $ban) {
-            $ban['route_name'] = self::mStr($ban, 'ban_route', '');
-            $isEditing         = ($banEditId > 0 && (is_int($ban['id']) ? $ban['id'] : 0) === $banEditId);
+            $banRoute = self::mStr($ban, 'ban_route', '');
+            $active   = (bool) self::mInt($ban, 'active', 0);
+            $round    = self::mInt($ban, 'penalty_round', 0);
+            $tries    = self::mInt($ban, 'tries', 0);
+            $ban['route_name']  = $banRoute;
+            $ban['active']      = $active;
+            $ban['type_label']  = $this->t->t('admin.banlist.type_' . self::mStr($ban, 'type', 'ip'));
+            // An entry the escalation created to count offences, which has not
+            // banned anyone yet: no reason, never active, no end.
+            $counting = !$active && self::mStr($ban, 'reason', '') === '' && self::mStr($ban, 'end', '') === '';
+            $ban['status']      = $this->t->t(match (true) {
+                (bool) self::mInt($ban, 'in_force', 0) => 'admin.banlist.status_in_force',
+                $active                               => 'admin.banlist.status_expired',
+                $counting                             => 'admin.banlist.status_counting',
+                default                               => 'admin.banlist.status_inactive',
+            });
+            // An offence route's escalation: the round the subject is in and
+            // the offences counted in its current window.
+            $ban['escalation']  = ($round > 0 || $tries > 0)
+                ? $this->t->t('admin.banlist.escalation', ['round' => $round, 'tries' => $tries])
+                : '';
+            $ban['end_display'] = match (true) {
+                self::mStr($ban, 'end', '') !== '' => self::mStr($ban, 'end', '') . ' UTC',
+                $counting                          => '—',
+                default                            => $this->t->t('admin.banlist.permanent'),
+            };
+            $ban['dimmed']      = !(bool) self::mInt($ban, 'in_force', 0);
+            $ban['can_create']  = $canCreate;
+            $ban['can_revoke']  = $canRevoke;
+            $isEditing         = $canCreate && $banEditId > 0 && self::mInt($ban, 'id', 0) === $banEditId;
             if ($isEditing) {
-                $editCtx                  = $ban;
-                $banRoute = is_scalar($ban['ban_route'] ?? null) ? (string)$ban['ban_route'] : '';
+                $editCtx = $ban;
+                // A module's route (the chat's) is not in the list: keep it selectable.
+                $options = array_column($routeOptions, 'key') === [] || in_array($banRoute, array_column($routeOptions, 'key'), true)
+                    ? $routeOptions
+                    : [...$routeOptions, ['key' => $banRoute, 'name' => $banRoute]];
                 $editCtx['route_options'] = array_map(
                     /** @param array{key:string,name:string} $o */
                     fn(array $o): array => array_merge($o, ['selected' => $o['key'] === $banRoute]),
-                    $routeOptions
+                    $options
                 );
+                $editCtx['end_value'] = self::mStr($ban, 'end', '');
                 $ban['editing'] = [$editCtx];
             } else {
                 $ban['editing'] = false;
@@ -338,6 +402,7 @@ final class AdminBanlistController extends AbstractController
         }
 
         // Decorate routes + rounds.
+        $canConfigure = $this->gate->can(AdminPermission::CONFIG_ACCESS);
         $routeList = [];
         foreach ($rawRoutes as $route) {
             $key       = (string) $route['key'];
@@ -354,10 +419,12 @@ final class AdminBanlistController extends AbstractController
                     'max_tries'      => $maxTries,
                     'check_time'     => $checkTime,
                     'enabled'        => $enabled,
-                    'penalty_fmt'    => $penalty   === 0 ? '∞' : $this->fmt($penalty),
-                    'max_tries_fmt'  => $maxTries  === 0 ? '∞' : (string) $maxTries,
-                    'check_time_fmt' => $checkTime === 0 ? '—' : $this->fmt($checkTime),
+                    'penalty_fmt'    => $penalty   === 0 ? $this->t->t('admin.banlist.permanent') : $this->fmt($penalty),
+                    // 0 offences: the first one is enough.
+                    'max_tries_fmt'  => (string) max(1, $maxTries),
+                    'check_time_fmt' => $checkTime === 0 ? $this->t->t('admin.banlist.no_window') : $this->fmt($checkTime),
                     'route_key_val'  => $key,
+                    'can_configure'  => $canConfigure,
                     'editing'        => $isEditing
                         ? [['index' => $idx, 'route_key_val' => $key,
                             'penalty' => $penalty, 'max_tries' => $maxTries,
@@ -369,7 +436,8 @@ final class AdminBanlistController extends AbstractController
                 'key'        => $key,
                 'name'       => (string) $route['name'],
                 'rounds'     => $rounds,
-                'is_editing' => $isEditing,
+                'is_editing' => $isEditing && $canConfigure,
+                'can_configure' => $canConfigure,
                 'edit_url'   => $this->urlGen->toPage($slug, ['route_edit' => $key]),
                 'cancel_url' => $this->urlGen->toPage($slug),
             ];
@@ -384,13 +452,52 @@ final class AdminBanlistController extends AbstractController
         $this->ctx->set('ban_routes',     $routeList);
         $this->ctx->set('has_routes',     $routeList !== []);
         $this->ctx->set('add_ban_routes', $routeOptions);
+        $this->ctx->set('can_create',     $canCreate);
+        $this->ctx->set('can_revoke',     $canRevoke);
+        $this->ctx->set('can_configure',  $canConfigure);
+        $this->ctx->set('has_bans',       $banList !== []);
         $selfUrl = $this->urlGen->toPage($slug);
         $this->ctx->set('base_url',       $selfUrl);
-        $this->ctx->set('edit_url_prefix', $selfUrl . (str_contains($selfUrl, '?') ? '&' : '?') . 'edit=');
+        $this->ctx->set('edit_url_prefix', $this->urlGen->paramPrefix($selfUrl, 'edit'));
         $this->setI18n();
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /**
+     * A ban's end as typed (UTC: "YYYY-MM-DD HH:MM", with or without seconds,
+     * a "T" as the date picker sends it, or just a date), as the database
+     * stores it. Null for none (permanent), false when it cannot be read.
+     */
+    private static function parseEnd(?string $raw): string|false|null
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        $raw = str_replace('T', ' ', $raw);
+        foreach (['!Y-m-d H:i:s', '!Y-m-d H:i', '!Y-m-d'] as $format) {
+            $at = \DateTimeImmutable::createFromFormat($format, $raw, new \DateTimeZone('UTC'));
+            $errors = \DateTimeImmutable::getLastErrors();
+            if ($at !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                return $at->format('Y-m-d H:i:s');
+            }
+        }
+        return false;
+    }
+
+    /** The hex id of the account with this username (or this hex id), or ''. */
+    private function userIdFor(string $usernameOrId): string
+    {
+        $found = $this->users->findByUsername($usernameOrId)->drainTo($this->collector)->valueOr(null);
+        if (is_array($found) && is_string($found['id'] ?? null)) {
+            return $found['id'];
+        }
+        if (preg_match('/\A[0-9a-f]{32}\z/i', $usernameOrId) === 1) {
+            $byId = $this->users->findById(strtolower($usernameOrId))->drainTo($this->collector)->valueOr(null);
+            return is_array($byId) ? strtolower($usernameOrId) : '';
+        }
+        return '';
+    }
 
     /** @return array<string, list<array<string,mixed>>> */
     private function loadRoutes(): array
@@ -436,34 +543,52 @@ final class AdminBanlistController extends AbstractController
 
     private function setI18n(): void
     {
-        $this->ctx->set('admin_banlist_heading', $this->t->t('admin.nav.banlist'));
-        $this->ctx->set('label_id',          $this->t->t('admin.field.id'));
-        $this->ctx->set('label_type',        $this->t->t('admin.field.type'));
-        $this->ctx->set('label_value',       $this->t->t('admin.banlist.value'));
-        $this->ctx->set('label_reason',      $this->t->t('admin.field.reason'));
-        $this->ctx->set('label_route',       $this->t->t('admin.banlist.route'));
-        $this->ctx->set('label_end',         $this->t->t('admin.banlist.end'));
-        $this->ctx->set('label_active',      $this->t->t('admin.field.active'));
-        $this->ctx->set('label_actions',     $this->t->t('admin.field.actions'));
-        $this->ctx->set('label_ip_hint',     $this->t->t('admin.banlist.ip_hint'));
-        $this->ctx->set('label_round',       $this->t->t('admin.banlist.round'));
-        $this->ctx->set('label_penalty',     $this->t->t('admin.banlist.penalty'));
-        $this->ctx->set('label_max_tries',   $this->t->t('admin.banlist.max_tries'));
-        $this->ctx->set('label_check_win',   $this->t->t('admin.banlist.check_win'));
-        $this->ctx->set('label_enabled',     $this->t->t('admin.banlist.enabled'));
-        $this->ctx->set('label_name',        $this->t->t('admin.field.name'));
-        $this->ctx->set('label_new_route',   $this->t->t('admin.config.access.new_route_key'));
-        $this->ctx->set('type_ip',           $this->t->t('admin.banlist.type_ip'));
-        $this->ctx->set('type_email',        $this->t->t('admin.banlist.type_email'));
-        $this->ctx->set('type_user',         $this->t->t('admin.banlist.type_user'));
-        $this->ctx->set('btn_ban',           $this->t->t('admin.btn.ban'));
-        $this->ctx->set('btn_mercy',         $this->t->t('admin.btn.mercy'));
-        $this->ctx->set('btn_update',        $this->t->t('admin.btn.update'));
-        $this->ctx->set('btn_edit',          $this->t->t('admin.btn.edit'));
-        $this->ctx->set('btn_add',           $this->t->t('admin.btn.add'));
-        $this->ctx->set('btn_delete',        $this->t->t('admin.btn.delete'));
-        $this->ctx->set('btn_cancel',        $this->t->t('admin.btn.cancel'));
-        $this->ctx->set('btn_activate',      $this->t->t('admin.btn.activate'));
-        $this->ctx->set('btn_deactivate',    $this->t->t('admin.btn.deactivate'));
+        $labels = [
+            'admin_banlist_heading' => 'admin.nav.banlist',
+            'label_id'              => 'admin.field.id',
+            'label_type'            => 'admin.field.type',
+            'label_value'           => 'admin.banlist.value',
+            'label_value_hint'      => 'admin.banlist.value_hint',
+            'label_reason'          => 'admin.field.reason',
+            'label_route'           => 'admin.banlist.route',
+            'label_end'             => 'admin.banlist.end',
+            'label_end_hint'        => 'admin.banlist.end_hint',
+            'label_status'          => 'admin.banlist.status',
+            'label_active'          => 'admin.field.active',
+            'label_actions'         => 'admin.field.actions',
+            'label_new_ban'         => 'admin.banlist.new_ban',
+            'label_no_bans'         => 'admin.banlist.no_bans',
+            'label_routes'          => 'admin.banlist.routes',
+            'label_routes_intro'    => 'admin.banlist.routes_intro',
+            'label_no_routes'       => 'admin.banlist.no_routes',
+            'label_round'           => 'admin.banlist.round',
+            'label_new_round'       => 'admin.banlist.new_round',
+            'label_penalty'         => 'admin.banlist.penalty',
+            'label_penalty_hint'    => 'admin.banlist.penalty_hint',
+            'label_max_tries'       => 'admin.banlist.max_tries',
+            'label_max_tries_hint'  => 'admin.banlist.max_tries_hint',
+            'label_check_win'       => 'admin.banlist.check_win',
+            'label_check_win_hint'  => 'admin.banlist.check_win_hint',
+            'label_enabled'         => 'admin.banlist.enabled',
+            'label_new_route'       => 'admin.config.access.new_route_key',
+            'label_new_route_hint'  => 'admin.banlist.new_route_hint',
+            'type_ip'               => 'admin.banlist.type_ip',
+            'type_email'            => 'admin.banlist.type_email',
+            'type_user'             => 'admin.banlist.type_user',
+            'type_nick'             => 'admin.banlist.type_nick',
+            'btn_ban'               => 'admin.btn.ban',
+            'btn_mercy'             => 'admin.btn.mercy',
+            'btn_update'            => 'admin.btn.update',
+            'btn_edit'              => 'admin.btn.edit',
+            'btn_add'               => 'admin.btn.add',
+            'btn_add_route'         => 'admin.banlist.add_route',
+            'btn_delete'            => 'admin.btn.delete',
+            'btn_cancel'            => 'admin.btn.cancel',
+            'btn_activate'          => 'admin.btn.activate',
+            'btn_deactivate'        => 'admin.btn.deactivate',
+        ];
+        foreach ($labels as $var => $key) {
+            $this->ctx->set($var, $this->t->t($key));
+        }
     }
 }

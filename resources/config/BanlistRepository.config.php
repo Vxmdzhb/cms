@@ -1,21 +1,31 @@
 <?php
 declare(strict_types=1);
 
-use AstrX\Admin\BanlistRepository;
+use AstrX\User\Ban\BanlistRepository;
 
 /**
  * Banlist route configuration.
  *
- * A "route" is a graduated penalty schedule for a particular offence type.
+ * A "route" is a graduated penalty schedule for one kind of offence. Bans
+ * under these routes apply to the whole site (login, registration, account
+ * recovery, comments); a module may ban under a route of its own, which then
+ * applies only there (the chat's kicks use 'chat').
+ *
+ * failed_login counts failed logins per address; bad_comment counts comments
+ * refused as spam or flooding, per account (or per address for guests).
+ * Offences from a shared address (see SiteBans.config.php) are not counted.
+ *
  * Each route has penalty rounds (0, 1, 2, …). On each offence:
- *   - If tries < max_tries for the current round, increment tries.
- *   - If tries >= max_tries, advance to the next round.
+ *   - if the round's check_time has passed since its window opened, a new
+ *     window opens and the count starts again;
+ *   - the offence is counted; when the count reaches max_tries the offender
+ *     is banned for the round's penalty and moves on to the next round.
  *
  * Fields per round:
  *   penalty    — ban duration in seconds (0 = permanent)
- *   max_tries  — how many times this round allows before escalating (0 = permanent)
- *   check_time — sliding window in seconds for counting tries (0 = no window)
- *   enabled    — whether this round is active
+ *   max_tries  — offences in one window that trigger the ban (0 = the first one)
+ *   check_time — the window, in seconds (0 = no window: offences add up forever)
+ *   enabled    — whether this round is used (disabled rounds are skipped)
  */
 return [
     'BanlistRepository' => [

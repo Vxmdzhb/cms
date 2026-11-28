@@ -19,10 +19,12 @@ use AstrX\User\UserService;
 use AstrX\User\UserSession;
 use AstrX\User\Diagnostic\UserNotFoundDiagnostic;
 use AstrX\Kernel\AbstractController;
+use AstrX\User\Ban\SiteBans;
 
 /**
- * Password recovery controller.
- * Generates a recovery token and would email it. Email sending is stubbed.
+ * Password recovery controller: mails a reset link to the account's recovery
+ * address (when UserService.send_password_reset_email is on), then takes the
+ * new password from that link.
  */
 final class RecoverController extends AbstractController
 {
@@ -42,6 +44,7 @@ final class RecoverController extends AbstractController
         private readonly UrlGenerator          $urlGen,
         private readonly Translator            $t,
         private readonly EmailService          $emailService,
+        private readonly SiteBans              $bans,
     ) {
         parent::__construct($collector);
     }
@@ -99,6 +102,10 @@ final class RecoverController extends AbstractController
         $csrfResult = $this->csrf->verify(self::FORM, $csrfToken);
         if (!$csrfResult->isOk()) {
             $csrfResult->drainTo($this->collector);
+            return $this->renderForm();
+        }
+
+        if ($this->bans->report($this->bans->forAddress($this->request->ip()), $this->collector)) {
             return $this->renderForm();
         }
 

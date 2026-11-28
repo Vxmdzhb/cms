@@ -20,15 +20,14 @@ use AstrX\Config\Config;
 use AstrX\Invite\InviteRepository;
 use AstrX\Invite\InviteService;
 use AstrX\User\UserService;
-use AstrX\Module\ModuleRegistry;
-use AstrX\User\MailboxNaming;
 use AstrX\User\UserSession;
 use AstrX\User\Zkp\ZkpService;
 use AstrX\Kernel\AbstractController;
+use AstrX\User\Ban\SiteBans;
 
 /**
- * Registration form controller.
- * Email sending (verification token) is stubbed — wire PHPMailer when ready.
+ * Registration form controller. After the account is created it mails the
+ * verification link (when UserService.send_verification_email is on).
  */
 final class RegisterController extends AbstractController
 {
@@ -55,32 +54,20 @@ final class RegisterController extends AbstractController
         private readonly UserRepository        $userRepo,
         private readonly InviteService         $inviteService,
         private readonly InviteRepository      $inviteRepo,
-        private readonly ModuleRegistry        $modules,
         private readonly ZkpService            $zkp,
+        private readonly SiteBans              $bans,
     ) {
         parent::__construct($collector);
     }
 
     /**
-     * Whether a new account's mailbox is its username: the site's own
-     * UserService.mailbox_is_username, or an installed module that names
-     * mailboxes that way (MailboxNaming). Either is enough: a mailbox equal to
-     * the username is right whichever of them reads it. The form asks for a
-     * separate mailbox only when both are off.
+     * Whether a new account's mailbox is its username (UserService
+     * .mailbox_is_username, Admin > Users; the webmail reads the same setting).
+     * The form asks for a separate mailbox only when it is off.
      */
     private function mailboxIsUsername(): bool
     {
-        if ($this->mailboxIsUsername === null) {
-            $this->mailboxIsUsername = $this->userService->mailboxIsUsername();
-            if ($this->mailboxIsUsername) { return true; }
-            foreach ($this->modules->extensions(MailboxNaming::class, installedToo: true) as $naming) {
-                if ($naming->mailboxIsUsername()) {
-                    $this->mailboxIsUsername = true;
-                    break;
-                }
-            }
-        }
-        return $this->mailboxIsUsername;
+        return $this->mailboxIsUsername ??= $this->userService->mailboxIsUsername();
     }
 
     /** @return Result<mixed> */
@@ -128,6 +115,11 @@ final class RegisterController extends AbstractController
         $csrfResult = $this->csrf->verify(self::FORM, $csrfToken);
         if (!$csrfResult->isOk()) {
             $csrfResult->drainTo($this->collector);
+            return $this->renderForm($username, $mailbox, $email, $displayName, $inviteCode);
+        }
+
+        // A banned address, or a banned recovery email address, may not sign up.
+        if ($this->bans->report($this->bans->find(ip: $this->request->ip(), email: $email), $this->collector)) {
             return $this->renderForm($username, $mailbox, $email, $displayName, $inviteCode);
         }
 

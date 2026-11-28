@@ -30,6 +30,7 @@ return [
     'comment.btn.hide'          => 'Hide',
     'comment.btn.unhide'        => 'Show',
     'comment.btn.delete'        => 'Delete',
+    'comment.btn.flag'          => 'Report',
 
     // ── Words ─────────────────────────────────────────────────────────────────
     'comment.word.older'  => 'Comments:',
@@ -58,4 +59,5 @@ return [
     'comment.antispam.too_many_lines' => 'Your comment has too many line breaks.',
     'comment.antispam.too_long'       => 'Your comment is too long.',
     'comment.antispam.no_links'       => 'Links are not allowed in comments.',
+    'comment.flagged' => 'Thanks: the moderators will look at it.',
 ];

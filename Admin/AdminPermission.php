@@ -19,12 +19,12 @@ enum AdminPermission: string implements Permission
 {
     use PermissionId;
 
-    case BAN_VIEW       = 'ban.view';
-    case BAN_CREATE     = 'ban.create';
-    case BAN_REVOKE     = 'ban.revoke';  // ---- Admin panel --------------------------------------------------------
+    // ---- Admin panel --------------------------------------------------------
     case ACCESS         = 'admin.access';  // enter the admin section
     case USERS          = 'admin.users';
-    case BANLIST        = 'admin.banlist';
+    case BANLIST        = 'admin.banlist';  // see Admin > Banlist
+    case BAN_CREATE     = 'admin.ban.create';  // add, edit and reactivate bans
+    case BAN_REVOKE     = 'admin.ban.revoke';  // deactivate and delete bans
     case NAVBAR         = 'admin.navbar';
     case PAGES          = 'admin.pages';
     case NOTES          = 'admin.notes';  // ---- Admin config sections ----------------------------------------------

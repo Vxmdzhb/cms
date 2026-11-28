@@ -30,6 +30,7 @@ return [
     'comment.btn.hide'          => 'Nascondi',
     'comment.btn.unhide'        => 'Mostra',
     'comment.btn.delete'        => 'Elimina',
+    'comment.btn.flag'          => 'Segnala',
 
     // ── Parole ───────────────────────────────────────────────────────────────
     'comment.word.older' => 'Commenti:',
@@ -58,4 +59,5 @@ return [
     'comment.antispam.too_many_lines' => 'Il tuo commento ha troppe interruzioni di riga.',
     'comment.antispam.too_long'       => 'Il tuo commento è troppo lungo.',
     'comment.antispam.no_links'       => 'I link non sono consentiti nei commenti.',
+    'comment.flagged' => 'Grazie: i moderatori lo esamineranno.',
 ];

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace AstrX\User\Controller;
 
+use AstrX\User\Ban\BanlistRepository;
+use AstrX\User\Ban\SiteBans;
 use AstrX\User\LoginNotifier;
 use AstrX\Captcha\CaptchaService;
 use AstrX\Csrf\CsrfHandler;
@@ -43,6 +45,7 @@ final class LoginController extends AbstractController
         private readonly Translator            $t,
         private readonly LoginNotifier         $logins,
         private readonly ZkpService            $zkp,
+        private readonly SiteBans              $bans,
     ) {
         parent::__construct($collector);
     }
@@ -87,6 +90,12 @@ final class LoginController extends AbstractController
             return $this->renderForm($username);
         }
 
+        // A banned address may not log in at all.
+        $ip = $this->request->ip();
+        if ($this->bans->report($this->bans->forAddress($ip), $this->collector)) {
+            return $this->renderForm($username);
+        }
+
         // Captcha check (before login attempt). Driven by a per-session failure
         // counter rather than a DB lookup on the username, so the captcha
         // requirement is identical whether or not the account exists — closing
@@ -117,6 +126,9 @@ final class LoginController extends AbstractController
         }
         if (!$loginResult->isOk()) {
             $loginResult->drainTo($this->collector);
+            // Escalation: an address that keeps failing is banned for a while
+            // (route failed_login; a shared address such as Tor's is exempt).
+            $this->bans->report($this->bans->offence(BanlistRepository::ROUTE_FAILED_LOGIN, $ip), $this->collector);
             // Count EVERY failed attempt (independent of whether the username
             // exists), then decide whether a captcha is now required.
             $failCount = $this->bumpLoginFailCount();
@@ -141,6 +153,11 @@ final class LoginController extends AbstractController
         // extends an as-yet-UNauthenticated session. API-key logins never reach
         // here, so they are unaffected.
         $uid = is_scalar($userData['id'] ?? null) ? (string) $userData['id'] : '';
+        // The right credentials, but a banned account: no session.
+        if ($this->bans->report($this->bans->forUser($uid), $this->collector)) {
+            $this->session->forgetSecrets();
+            return $this->renderForm($username);
+        }
         $factor = $this->userService->isTotpEnabled($uid)->drainTo($this->collector);
         if (!$factor->isOk()) {
             unset($_SESSION['astrx_pending_2fa'], $_SESSION['astrx_pending_2fa_data'], $_SESSION['astrx_pending_2fa_ts']);

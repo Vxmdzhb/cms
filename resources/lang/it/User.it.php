@@ -80,6 +80,15 @@ return [
     'user.login.register'        => 'Registrati',
 
     // -------------------------------------------------------------------------
+    // Ban (Amministrazione > Banlist): cosa legge un visitatore respinto
+    // -------------------------------------------------------------------------
+    'ban.notice.until'          => 'Sei bandito fino al {end}.',
+    'ban.notice.permanent'      => 'Sei bandito in modo permanente.',
+    'ban.notice.reason'         => 'Motivo: {reason}',
+    'ban.route.failed_login'    => 'troppi accessi falliti.',
+    'ban.route.bad_comment'     => 'spam o flood ripetuti nei commenti.',
+
+    // -------------------------------------------------------------------------
     // Registrazione
     // -------------------------------------------------------------------------
     'user.register.heading'      => 'Registrazione',

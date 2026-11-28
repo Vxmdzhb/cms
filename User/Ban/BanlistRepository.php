@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace AstrX\Admin;
+namespace AstrX\User\Ban;
 
-use AstrX\Admin\Diagnostic\AdminDbDiagnostic;
+use AstrX\User\Diagnostic\UserDbDiagnostic;
 use AstrX\Config\Config;
 use AstrX\Config\InjectConfig;
 use AstrX\Result\Diagnostics;
@@ -43,6 +43,14 @@ final class BanlistRepository
     public const string ROUTE_FAILED_LOGIN = 'failed_login';
     // A module may ban under a route of its own (the chat's kicks use 'chat',
     // ChatKickPenalty::BANLIST_ROUTE); the key is just stored with the entry.
+
+    /**
+     * A banlist_ip row (alias bi) as it was entered: an IPv4 address without its
+     * IPv4-mapped prefix, and no "/len" for a single address.
+     */
+    private const string CIDR_SQL = "IF(IS_IPV4_MAPPED(bi.network),
+            CONCAT(INET6_NTOA(SUBSTRING(bi.network, 13, 4)), IF(bi.prefix_len = 128, '', CONCAT('/', bi.prefix_len - 96))),
+            CONCAT(INET6_NTOA(bi.network), IF(bi.prefix_len = 128, '', CONCAT('/', bi.prefix_len))))";
 
     // -------------------------------------------------------------------------
 
@@ -105,34 +113,33 @@ final class BanlistRepository
     // Bans — listing & lookup
     // =========================================================================
 
-    /** @return Result<list<array<string,mixed>>> */
+    /**
+     * Every entry, newest first: its subject (type and value; an account by its
+     * username), its escalation state (round, tries) and whether it is in force.
+     *
+     * @return Result<list<array<string,mixed>>>
+     */
     public function listAll(): Result
     {
+        $columns = "b.id, b.ban_route, b.reason, b.start, b.end, b.active, b.penalty_round, b.tries,
+                    (b.active = 1 AND (b.end IS NULL OR b.end > NOW())) AS in_force";
         try {
             $stmt = $this->pdo->query(
-                "SELECT b.id, b.ban_route,
-                        b.reason, b.start, b.end, b.active,
-                        'user'  AS type,
-                        LOWER(HEX(bu.user_id)) AS value
+                "SELECT {$columns}, 'user' AS type,
+                        COALESCE(u.username, LOWER(HEX(bu.user_id))) AS value
                    FROM banlist b
                    JOIN banlist_user bu ON bu.ban_id = b.id
+                   LEFT JOIN user u ON u.id = bu.user_id
                  UNION ALL
-                 SELECT b.id, b.ban_route,
-                        b.reason, b.start, b.end, b.active,
-                        'email', be.email
+                 SELECT {$columns}, 'email', be.email
                    FROM banlist b
                    JOIN banlist_email be ON be.ban_id = b.id
                  UNION ALL
-                 SELECT b.id, b.ban_route,
-                        b.reason, b.start, b.end, b.active,
-                        'ip',
-                        CONCAT(INET6_NTOA(bi.network), '/', bi.prefix_len)
+                 SELECT {$columns}, 'ip', " . self::CIDR_SQL . "
                    FROM banlist b
                    JOIN banlist_ip bi ON bi.ban_id = b.id
                  UNION ALL
-                 SELECT b.id, b.ban_route,
-                        b.reason, b.start, b.end, b.active,
-                        'nick', bn.nick
+                 SELECT {$columns}, 'nick', bn.nick
                    FROM banlist b
                    JOIN banlist_nick bn ON bn.ban_id = b.id
                  ORDER BY id DESC"
@@ -146,57 +153,36 @@ final class BanlistRepository
         }
     }
 
-    /** @return Result<array<string,mixed>|null> */
-    public function findById(int $id): Result
-    {
-        try {
-            $stmt = $this->pdo->prepare(
-                'SELECT b.id, b.ban_route, b.reason, b.start, b.end, b.active,
-                        bu.user_id,
-                        be.email,
-                        bn.nick,
-                        CONCAT(INET6_NTOA(bi.network),\'/\',bi.prefix_len) AS cidr
-                   FROM banlist b
-                   LEFT JOIN banlist_user  bu ON bu.ban_id = b.id
-                   LEFT JOIN banlist_email be ON be.ban_id = b.id
-                   LEFT JOIN banlist_nick  bn ON bn.ban_id = b.id
-                   LEFT JOIN banlist_ip    bi ON bi.ban_id = b.id
-                  WHERE b.id = :id LIMIT 1'
-            );
-            $stmt->execute([':id' => $id]);
-            $fetched = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($fetched === false) { return Result::ok(null); }
-            /** @var array<string,mixed> $fetched */
-            return Result::ok($fetched);
-        } catch (PDOException $e) {
-            return $this->err($e);
-        }
-    }
-
-    /** @return Result<int|null> */
-    public function findActiveBanForIp(string $ip): Result
+    /**
+     * The ban in force for an address, or null. With $routes, only bans under
+     * one of those routes count (the site's own routes, leaving out a module's,
+     * such as the chat's kicks).
+     *
+     * @param list<string>|null $routes
+     * @return Result<array{id:int, ban_route:string, reason:string, end:int|null}|null>
+     */
+    public function activeBanForIp(string $ip, ?array $routes = null): Result
     {
         $parsed = self::parseCidr($ip);
-        if ($parsed === null) { return Result::ok(null); }
-        $packedIp = $parsed['network'];
-
+        if ($parsed === null || $routes === []) { return Result::ok(null); }
+        [$routeSql, $params] = self::routeFilter($routes);
         try {
-            $banStmt = $this->pdo->query(
-                'SELECT b.id, bi.network, bi.prefix_len
+            $stmt = $this->pdo->prepare(
+                'SELECT b.id, b.ban_route, b.reason, UNIX_TIMESTAMP(b.end) AS end_ts, bi.network, bi.prefix_len
                    FROM banlist b JOIN banlist_ip bi ON bi.ban_id = b.id
-                  WHERE b.active = 1 AND (b.end IS NULL OR b.end > NOW())'
+                  WHERE b.active = 1 AND (b.end IS NULL OR b.end > NOW())' . $routeSql . '
+                  ORDER BY b.end IS NULL DESC, b.end DESC'
             );
-            assert($banStmt !== false);
-            $rows = $banStmt->fetchAll(PDO::FETCH_ASSOC);
+            $stmt->execute($params);
             /** @var list<array<string,mixed>> $rows */
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($rows as $row) {
                 // Fail closed. A fetched integer isn't always an int (STRINGIFY_FETCHES,
-                // drivers other than mysqlnd, BIGINT), and a prefix of 0 would make the ban
-                // match nothing. Accept numeric strings and fall back to /128 (exact match),
-                // like Imageboard\BanRepository.
-                $prefixLen = is_int($row['prefix_len']) ? $row['prefix_len'] : (is_numeric($row['prefix_len']) ? (int)$row['prefix_len'] : 128);
-                if (self::ipMatchesCidr($packedIp, is_scalar($row['network']) ? (string)$row['network'] : '', $prefixLen)) {
-                    return Result::ok(is_int($row['id']) ? $row['id'] : (is_numeric($row['id']) ? (int)$row['id'] : 0));
+                // other drivers, BIGINT), and a prefix of 0 would make the ban match
+                // nothing: accept numeric strings and fall back to /128, an exact match.
+                $prefixLen = is_numeric($row['prefix_len']) ? (int) $row['prefix_len'] : 128;
+                if (self::ipMatchesCidr($parsed['network'], is_scalar($row['network']) ? (string) $row['network'] : '', $prefixLen)) {
+                    return Result::ok(self::banRow($row));
                 }
             }
             return Result::ok(null);
@@ -205,24 +191,176 @@ final class BanlistRepository
         }
     }
 
-    /** @return Result<int|null> */
-    public function findActiveBanForEmail(string $email): Result
+    /**
+     * The ban in force for an account, an email address or a chat nick, or null.
+     *
+     * @param 'user'|'email'|'nick' $kind  a user is given as its hex id
+     * @param list<string>|null     $routes as for activeBanForIp()
+     * @return Result<array{id:int, ban_route:string, reason:string, end:int|null}|null>
+     */
+    public function activeBanFor(string $kind, string $value, ?array $routes = null): Result
     {
+        if ($value === '' || $routes === []) { return Result::ok(null); }
+        $join = match ($kind) {
+            'user'  => 'JOIN banlist_user s ON s.ban_id = b.id AND s.user_id = UNHEX(:v)',
+            'email' => 'JOIN banlist_email s ON s.ban_id = b.id AND LOWER(s.email) = LOWER(:v)',
+            'nick'  => 'JOIN banlist_nick s ON s.ban_id = b.id AND LOWER(s.nick) = LOWER(:v)',
+        };
+        [$routeSql, $params] = self::routeFilter($routes);
         try {
             $stmt = $this->pdo->prepare(
-                'SELECT b.id FROM banlist b
-                   JOIN banlist_email be ON be.ban_id = b.id
-                  WHERE b.active = 1 AND (b.end IS NULL OR b.end > NOW()) AND LOWER(be.email) = LOWER(:email) LIMIT 1'
+                'SELECT b.id, b.ban_route, b.reason, UNIX_TIMESTAMP(b.end) AS end_ts
+                   FROM banlist b ' . $join . '
+                  WHERE b.active = 1 AND (b.end IS NULL OR b.end > NOW())' . $routeSql . '
+                  ORDER BY b.end IS NULL DESC, b.end DESC LIMIT 1'
             );
-            $stmt->execute([':email' => $email]);
-            $fetched = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($fetched === false) { return Result::ok(null); }
-            /** @var array<string,mixed> $fetched */
-            $idV = $fetched['id'];
-            return Result::ok(is_int($idV) ? $idV : (is_numeric($idV) ? (int)$idV : 0));
+            $stmt->execute([':v' => $value] + $params);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            /** @var array<string,mixed>|false $row */
+            return Result::ok($row === false ? null : self::banRow($row));
         } catch (PDOException $e) {
             return $this->err($e);
         }
+    }
+
+    /**
+     * @param list<string>|null $routes
+     * @return array{0: string, 1: array<string, string>} SQL to append, and its parameters
+     */
+    private static function routeFilter(?array $routes): array
+    {
+        if ($routes === null) { return ['', []]; }
+        $params = [];
+        foreach (array_values($routes) as $i => $route) {
+            $params[':route' . $i] = $route;
+        }
+        return [' AND b.ban_route IN (' . implode(', ', array_keys($params)) . ')', $params];
+    }
+
+    /**
+     * @param array<string,mixed> $row
+     * @return array{id:int, ban_route:string, reason:string, end:int|null}
+     */
+    private static function banRow(array $row): array
+    {
+        return [
+            'id'        => is_numeric($row['id'] ?? null) ? (int) $row['id'] : 0,
+            'ban_route' => is_string($row['ban_route'] ?? null) ? $row['ban_route'] : '',
+            'reason'    => is_string($row['reason'] ?? null) ? $row['reason'] : '',
+            'end'       => is_numeric($row['end_ts'] ?? null) ? (int) $row['end_ts'] : null,
+        ];
+    }
+
+    // =========================================================================
+    // Offence records — the escalation state of one subject on one route
+    // =========================================================================
+
+    /**
+     * The newest entry of a route for one address or account: it carries the
+     * subject's current round, the offences counted in the current window
+     * (tries) and when that window opened (check_time).
+     *
+     * @param 'ip'|'user' $kind
+     * @return Result<array{id:int, round:int, tries:int, window:int|null}|null>
+     */
+    public function offenceRecord(string $route, string $kind, string $value): Result
+    {
+        $subject = $this->subjectJoin($kind, $value);
+        if ($subject === null) { return Result::ok(null); }
+        [$join, $params] = $subject;
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT b.id, b.penalty_round, b.tries, UNIX_TIMESTAMP(b.check_time) AS window_ts
+                   FROM banlist b ' . $join . '
+                  WHERE b.ban_route = :route
+                  ORDER BY b.id DESC LIMIT 1'
+            );
+            $stmt->execute([':route' => $route] + $params);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($row)) { return Result::ok(null); }
+            return Result::ok([
+                'id'     => is_numeric($row['id']) ? (int) $row['id'] : 0,
+                'round'  => is_numeric($row['penalty_round']) ? (int) $row['penalty_round'] : 0,
+                'tries'  => is_numeric($row['tries']) ? (int) $row['tries'] : 0,
+                'window' => is_numeric($row['window_ts']) ? (int) $row['window_ts'] : null,
+            ]);
+        } catch (PDOException $e) {
+            return $this->err($e);
+        }
+    }
+
+    /**
+     * Start an offence record. It is inactive (enforces nothing) until a round's
+     * offences run out and saveOffence() imposes the penalty.
+     *
+     * @param 'ip'|'user' $kind
+     * @return Result<int>
+     */
+    public function createOffenceRecord(string $route, string $kind, string $value, int $round, int $tries, int $window): Result
+    {
+        try {
+            $this->pdo->prepare(
+                'INSERT INTO banlist (ban_route, penalty_round, tries, check_time, active)
+                 VALUES (:route, :round, :tries, FROM_UNIXTIME(:window), 0)'
+            )->execute([':route' => $route, ':round' => $round, ':tries' => $tries, ':window' => $window]);
+            $id = (int) $this->pdo->lastInsertId();
+            if ($kind === 'ip') {
+                $parsed = self::parseCidr($value);
+                if ($parsed === null) { return Result::ok($id); }
+                $this->pdo->prepare('INSERT INTO banlist_ip (ban_id, network, prefix_len) VALUES (:id, :net, :prefix)')
+                    ->execute([':id' => $id, ':net' => $parsed['network'], ':prefix' => $parsed['prefix']]);
+            } else {
+                $this->pdo->prepare('INSERT INTO banlist_user (ban_id, user_id) VALUES (:id, UNHEX(:uid))')
+                    ->execute([':id' => $id, ':uid' => $value]);
+            }
+            return Result::ok($id);
+        } catch (PDOException $e) {
+            return $this->err($e);
+        }
+    }
+
+    /**
+     * Update an offence record's round, count and window. With $penaltySeconds
+     * the record also becomes a ban in force: for that many seconds from now, or
+     * for good when it is 0.
+     *
+     * @return Result<bool>
+     */
+    public function saveOffence(int $id, int $round, int $tries, int $window, ?int $penaltySeconds = null): Result
+    {
+        try {
+            $params = [':round' => $round, ':tries' => $tries, ':window' => $window, ':id' => $id];
+            $ban = '';
+            if ($penaltySeconds !== null) {
+                $ban = $penaltySeconds > 0
+                    ? ', active = 1, start = NOW(), end = NOW() + INTERVAL :secs SECOND'
+                    : ', active = 1, start = NOW(), end = NULL';
+                if ($penaltySeconds > 0) { $params[':secs'] = $penaltySeconds; }
+            }
+            $this->pdo->prepare(
+                'UPDATE banlist SET penalty_round = :round, tries = :tries, check_time = FROM_UNIXTIME(:window)' . $ban . ' WHERE id = :id'
+            )->execute($params);
+            return Result::ok(true);
+        } catch (PDOException $e) {
+            return $this->err($e);
+        }
+    }
+
+    /**
+     * @param 'ip'|'user' $kind
+     * @return array{0: string, 1: array<string, string>}|null
+     */
+    private function subjectJoin(string $kind, string $value): ?array
+    {
+        if ($kind === 'user') {
+            return ['JOIN banlist_user s ON s.ban_id = b.id AND s.user_id = UNHEX(:v)', [':v' => $value]];
+        }
+        $parsed = self::parseCidr($value);
+        if ($parsed === null) { return null; }
+        return [
+            'JOIN banlist_ip s ON s.ban_id = b.id AND s.network = :v AND s.prefix_len = :p',
+            [':v' => $parsed['network'], ':p' => (string) $parsed['prefix']],
+        ];
     }
 
     // =========================================================================
@@ -234,8 +372,8 @@ final class BanlistRepository
     {
         $parsed = self::parseCidr($cidr);
         if ($parsed === null) {
-            return Result::err(null, Diagnostics::of(new AdminDbDiagnostic(
-                                                         'astrx.admin/db_error', DiagnosticLevel::ERROR, "Invalid IP/CIDR: {$cidr}"
+            return Result::err(null, Diagnostics::of(new UserDbDiagnostic(
+                                                         'astrx.user/db_error', DiagnosticLevel::ERROR, "Invalid IP/CIDR: {$cidr}"
                                                      )));
         }
         $coreResult = $this->insertCore($reason, $route, $end);
@@ -294,46 +432,6 @@ final class BanlistRepository
                 'INSERT INTO banlist_nick (ban_id, nick) VALUES (:id, :nick)'
             )->execute([':id' => $banId, ':nick' => $nick]);
             return Result::ok($banId);
-        } catch (PDOException $e) {
-            return $this->err($e);
-        }
-    }
-
-    /** @return Result<int|null> */
-    public function findActiveBanForNick(string $nick): Result
-    {
-        try {
-            $stmt = $this->pdo->prepare(
-                'SELECT b.id FROM banlist b
-                   JOIN banlist_nick bn ON bn.ban_id = b.id
-                  WHERE b.active = 1 AND (b.end IS NULL OR b.end > NOW()) AND LOWER(bn.nick) = LOWER(:nick) LIMIT 1'
-            );
-            $stmt->execute([':nick' => $nick]);
-            $fetched = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($fetched === false) { return Result::ok(null); }
-            /** @var array<string,mixed> $fetched */
-            $idV = $fetched['id'];
-            return Result::ok(is_int($idV) ? $idV : (is_numeric($idV) ? (int) $idV : 0));
-        } catch (PDOException $e) {
-            return $this->err($e);
-        }
-    }
-
-    /** @return Result<int|null> */
-    public function findActiveBanForUser(string $hexUserId): Result
-    {
-        try {
-            $stmt = $this->pdo->prepare(
-                'SELECT b.id FROM banlist b
-                   JOIN banlist_user bu ON bu.ban_id = b.id
-                  WHERE b.active = 1 AND (b.end IS NULL OR b.end > NOW()) AND bu.user_id = UNHEX(:uid) LIMIT 1'
-            );
-            $stmt->execute([':uid' => $hexUserId]);
-            $fetched = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($fetched === false) { return Result::ok(null); }
-            /** @var array<string,mixed> $fetched */
-            $idV = $fetched['id'];
-            return Result::ok(is_int($idV) ? $idV : (is_numeric($idV) ? (int) $idV : 0));
         } catch (PDOException $e) {
             return $this->err($e);
         }
@@ -445,8 +543,8 @@ final class BanlistRepository
     /** @return Result<never> */
     private function err(PDOException $e): Result
     {
-        return Result::err(null, Diagnostics::of(new AdminDbDiagnostic(
-                                                     'astrx.admin/db_error', DiagnosticLevel::ERROR, $e->getMessage()
+        return Result::err(null, Diagnostics::of(new UserDbDiagnostic(
+                                                     'astrx.user/db_error', DiagnosticLevel::ERROR, $e->getMessage()
                                                  )));
     }
 

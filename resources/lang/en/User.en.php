@@ -84,6 +84,15 @@ return [
     'user.login.register'        => 'Register',
 
     // -------------------------------------------------------------------------
+    // Bans (Admin > Banlist): what a refused visitor reads
+    // -------------------------------------------------------------------------
+    'ban.notice.until'          => 'You are banned until {end}.',
+    'ban.notice.permanent'      => 'You are banned permanently.',
+    'ban.notice.reason'         => 'Reason: {reason}',
+    'ban.route.failed_login'    => 'too many failed logins.',
+    'ban.route.bad_comment'     => 'repeated spam or flooding in the comments.',
+
+    // -------------------------------------------------------------------------
     // Register
     // -------------------------------------------------------------------------
     'user.register.heading'      => 'Register',

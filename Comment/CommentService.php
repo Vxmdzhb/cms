@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace AstrX\Comment;
 
+use AstrX\User\Ban\BanlistRepository;
+use AstrX\User\Ban\SiteBans;
 use AstrX\Auth\Gate;
 use AstrX\Comment\Diagnostic\CommentNotAllowedDiagnostic;
 use AstrX\Comment\Diagnostic\CommentEmptyContentDiagnostic;
@@ -65,6 +67,7 @@ final class CommentService
         private readonly CommentRepository $repo,
         private readonly UserSession       $session,
         private readonly Gate              $gate,
+        private readonly SiteBans          $bans,
     ) {
         // Register CommentPolicy so Gate can evaluate .own permissions
         $this->gate->registerPolicy(\stdClass::class, new CommentPolicy());
@@ -129,6 +132,17 @@ final class CommentService
             return $this->opErr('not_allowed');
         }
 
+        // A banned address, or a guest's banned email address (a banned account
+        // is logged out before it gets here).
+        $banned = $this->bans->find(ip: $remoteIp ?? '', email: $this->session->isLoggedIn() ? '' : ($email ?? ''));
+        if (!$banned->isOk()) {
+            return Result::err(null, $banned->diagnostics());
+        }
+        $ban = $banned->unwrap();
+        if ($ban instanceof \AstrX\User\Ban\Ban) {
+            return $this->bans->refusal($ban);
+        }
+
         // Content must not be empty
         if (trim($content) === '') {
             return $this->opErr('empty_content');
@@ -176,7 +190,7 @@ final class CommentService
         // Antispam regex
         $spamErr = $this->checkAntispam($content);
         if ($spamErr !== null) {
-            return $this->opErr('antispam', $spamErr);
+            return $this->refuseAsOffence($this->opErr('antispam', $spamErr), $remoteIp);
         }
 
         // Build packed IP — the real REMOTE_ADDR. Kept as the MEMBER's stored IP,
@@ -230,7 +244,7 @@ final class CommentService
                     if ($this->antispamTimeSecs > 0) {
                         $this->repo->addMute($hexUserId, $floodKey, $pageId, $this->antispamTimeSecs);
                     }
-                    return $this->opErr('flood');
+                    return $this->refuseAsOffence($this->opErr('flood'), $remoteIp);
                 }
             }
         }
@@ -411,7 +425,30 @@ final class CommentService
         return null;
     }
 
-/** @return Result<never> */
+    /**
+     * A comment refused as spam or flooding counts as an offence on the
+     * bad_comment route: against the account, or a guest's address (never a
+     * shared one). When it brings a ban, the ban is said too.
+     *
+     * @param Result<never> $refusal
+     * @return Result<never>
+     */
+    private function refuseAsOffence(Result $refusal, ?string $remoteIp): Result
+    {
+        $offence = $this->bans->offence(
+            BanlistRepository::ROUTE_BAD_COMMENT,
+            $remoteIp ?? '',
+            $this->session->isLoggedIn() ? $this->session->userId() : null,
+        );
+        $ban = $offence->valueOr(null);
+        $more = $offence->diagnostics();
+        if ($ban instanceof \AstrX\User\Ban\Ban) {
+            $more = $more->concat($this->bans->refusal($ban)->diagnostics());
+        }
+        return $refusal->withDiagnostics($more);
+    }
+
+    /** @return Result<never> */
     private function opErr(string $operation, string $detail = ''): Result
     {
         $diagnostic = match ($operation) {

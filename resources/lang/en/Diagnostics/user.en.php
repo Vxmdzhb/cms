@@ -160,4 +160,11 @@ return [
         fn(DiagnosticInterface $d, Translator $t): string =>
         'The email template is missing, so no message was sent. '
         . 'Check that resources/template/email/ is installed.',
+
+    // Admin > Banlist: the visitor, their account or email address is banned.
+    'astrx.user/banned' =>
+        function (DiagnosticInterface $d, Translator $t): string {
+            assert($d instanceof \AstrX\User\Ban\BannedDiagnostic);
+            return $d->ban()->message($t);
+        },
 ];
