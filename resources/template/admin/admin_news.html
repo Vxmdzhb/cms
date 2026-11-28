@@ -1,5 +1,6 @@
 <h2>{{admin_news_heading}}</h2>
 
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{table_scroll_label}}">
 <table>
     <thead><tr>
         <th>{{label_id}}</th>
@@ -12,21 +13,22 @@
 
     {{#news_list}}
     {{^editing}}
-    <tr{{#hidden}} style="opacity:0.5"{{/hidden}}>
+    <tr{{#hidden}} class="dimmed"{{/hidden}}>
     <td>{{id}}</td>
     <td>{{title}}</td>
     <td>{{created_at}}</td>
-    <td><input type="checkbox" disabled {{#hidden}}checked{{/hidden}}></td>
+    <td><input type="checkbox" disabled {{#hidden}}checked{{/hidden}} aria-label="{{label_hidden}}"></td>
     <td>
-        <a href="{{edit_url_prefix}}{{id}}" class="input">{{btn_edit}}</a>
-        <form method="POST" style="display:inline">
+        {{#can_edit}}<a href="{{edit_url_prefix}}{{id}}" class="input">{{btn_edit}}</a>{{/can_edit}}
+        {{#can_delete}}
+        <form method="POST" class="inline">
             <input type="hidden" name="prg_id" value="{{prg_id}}">
             <input type="hidden" name="_csrf"  value="{{csrf_token}}">
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="id"     value="{{id}}">
-            <input type="submit" value="{{btn_delete}}" class="input"
-            >
+            <input type="submit" value="{{btn_delete}}" class="input">
         </form>
+        {{/can_delete}}
     </td>
     </tr>
     {{/editing}}
@@ -42,19 +44,22 @@
             {{id}}
         </td>
         <td colspan="2">
-            <input form="news-update-{{id}}" type="text" name="title" class="input" value="{{title}}"><br>
-            <textarea form="news-update-{{id}}" name="content" rows="10" class="input" style="width:100%">{{content}}</textarea>
+            <input form="news-update-{{id}}" type="text" name="title" class="input" value="{{title}}" aria-label="{{label_title}}" required><br>
+            <textarea form="news-update-{{id}}" name="content" rows="10" class="input wide" aria-label="{{label_content}}" required>{{content}}</textarea>
         </td>
-        <td><input form="news-update-{{id}}" type="checkbox" name="hidden" value="1"{{#hidden}} checked{{/hidden}}></td>
+        <td><input form="news-update-{{id}}" type="checkbox" name="hidden" value="1"{{#hidden}} checked{{/hidden}} aria-label="{{label_hidden}}"></td>
         <td>
             <input form="news-update-{{id}}" type="submit" value="{{btn_update}}" class="input"><br>
-            <a href="{{base_url}}">{{btn_cancel}}</a>
+            <a href="{{base_url}}" class="input">{{btn_cancel}}</a>
         </td>
     </tr>
     {{/editing}}
     {{/news_list}}
+    {{^has_news}}
+    <tr><td colspan="5"><em>{{label_no_news}}</em></td></tr>
+    {{/has_news}}
 
-    {{! Add row }}
+    {{#can_create}}
     <tr>
         <td>
             <form method="POST" id="news-create">
@@ -62,15 +67,17 @@
                 <input type="hidden" name="_csrf"  value="{{csrf_token}}">
                 <input type="hidden" name="action" value="create">
             </form>
-            <em>new</em>
+            <em>{{label_new}}</em>
         </td>
         <td colspan="2">
-            <input form="news-create" type="text" name="title" class="input" placeholder="{{label_title}}"><br>
-            <textarea form="news-create" name="content" rows="5" class="input" style="width:100%"></textarea>
+            <input form="news-create" type="text" name="title" class="input" placeholder="{{label_title}}" aria-label="{{label_title}}" required><br>
+            <textarea form="news-create" name="content" rows="5" class="input wide" aria-label="{{label_content}}" required></textarea>
         </td>
-        <td><input form="news-create" type="checkbox" name="hidden" value="1"></td>
+        <td><input form="news-create" type="checkbox" name="hidden" value="1" aria-label="{{label_hidden}}"></td>
         <td><input form="news-create" type="submit" value="{{btn_create}}" class="input"></td>
     </tr>
+    {{/can_create}}
 
     </tbody>
 </table>
+</div>

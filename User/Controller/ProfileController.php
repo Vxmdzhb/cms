@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace AstrX\User\Controller;
 
+use AstrX\Auth\Gate;
 use AstrX\Http\HttpStatus;
 use AstrX\Http\Request;
 use AstrX\I18n\Translator;
@@ -15,6 +16,7 @@ use AstrX\Template\ContextScope;
 use AstrX\Template\TemplateVars;
 use AstrX\User\AvatarService;
 use AstrX\User\UserGroup;
+use AstrX\User\UserPermission;
 use AstrX\User\UserRepository;
 use AstrX\User\UserSession;
 use AstrX\Kernel\AbstractController;
@@ -46,6 +48,7 @@ final class ProfileController extends AbstractController implements ReadsPathSeg
         private readonly UserSession $session,
         private readonly Translator $t,
         private readonly UrlGenerator $urlGen,
+        private readonly Gate $gate,
     ) {
         parent::__construct($collector);
     }
@@ -68,22 +71,28 @@ final class ProfileController extends AbstractController implements ReadsPathSeg
         }
 
         $hexId = (is_scalar($userData['id']) ? (string)$userData['id'] : '');
+        // Anyone's profile needs user.view.public; your own is always yours.
+        $isOwnProfile = $this->session->isLoggedIn() && $this->session->userId() === $hexId;
+        if (!$isOwnProfile && $this->gate->cannot(UserPermission::VIEW_PUBLIC)) {
+            return $this->forbidden();
+        }
         $hasAvatar = (bool)$userData['avatar'];
         $avatarSrc = $this->resolveAvatarUrl($hexId, $hasAvatar);
 
         $groupLabel = $this->resolveGroupLabel((is_int($userData['type']) ? $userData['type'] : 0));
-        $isOwnProfile = $this->session->isLoggedIn() &&
-                        $this->session->userId() === $hexId;
 
         $this->ctx->set('profile_not_found', false, ContextScope::SHARED);
         $this->ctx->set('profile_id', $hexId, ContextScope::SHARED);
         $this->ctx->set('profile_username', (is_scalar($userData['username']) ? (string)$userData['username'] : ''), ContextScope::SHARED);
-        $this->ctx->set(
-            'profile_display_name',
-            (is_scalar($userData['display_name'] ?? null) ? (string)$userData['display_name'] : (is_scalar($userData['username'] ?? null) ? (string)$userData['username'] : '')),
-            ContextScope::SHARED,
-        );
+        // The display name, or the username for an account without one.
+        $displayName = is_scalar($userData['display_name'] ?? null) ? trim((string)$userData['display_name']) : '';
+        if ($displayName === '') {
+            $displayName = is_scalar($userData['username'] ?? null) ? (string)$userData['username'] : '';
+        }
+        $this->ctx->set('profile_display_name', $displayName, ContextScope::SHARED);
         $this->ctx->set('profile_group', $groupLabel, ContextScope::SHARED);
+        // The window title names whose profile this is.
+        $this->ctx->set('title', ($displayName !== '' ? $displayName . ' — ' : '') . $this->t->t('WORDING_PROFILE.title'), ContextScope::SHARED);
         $this->ctx->set('profile_verified', (bool)$userData['verified'], ContextScope::SHARED);
         $this->ctx->set('profile_avatar_src', $avatarSrc, ContextScope::SHARED);
         $this->ctx->set('profile_has_avatar', $avatarSrc !== '', ContextScope::SHARED);
@@ -97,7 +106,7 @@ final class ProfileController extends AbstractController implements ReadsPathSeg
         if ($isOwnProfile) {
             $this->ctx->set(
                 'profile_settings_url',
-                $this->t->t('WORDING_SETTINGS', fallback: 'settings')
+                $this->urlGen->toPage($this->t->t('WORDING_SETTINGS', fallback: 'settings'))
             );
         }
 

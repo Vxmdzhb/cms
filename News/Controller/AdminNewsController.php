@@ -76,9 +76,14 @@ final class AdminNewsController extends AbstractController
         $this->ctx->set('prg_id',      $prgId);
         $editId = self::queryInt($this->request, 'edit', 0);
         $rawList = $listResult->isOk() ? $listResult->unwrap() : [];
+        $canCreate = $this->gate->can(NewsPermission::CREATE);
+        $canEdit   = $this->gate->can(NewsPermission::EDIT_ANY);
+        $canDelete = $this->gate->can(NewsPermission::DELETE_ANY);
         $newsList = [];
         foreach ($rawList as $item) {
-            if ($editId > 0 && (is_int($item['id'] ?? null) ? $item['id'] : 0) === $editId) {
+            $item['can_edit']   = $canEdit;
+            $item['can_delete'] = $canDelete;
+            if ($canEdit && $editId > 0 && (is_int($item['id'] ?? null) ? $item['id'] : 0) === $editId) {
                 // Nested array → Mustache sets $parent = this array inside {{#editing}}
                 $item['editing'] = [$item]; // [$data] → Mustache iterates exactly once
             } else {
@@ -87,6 +92,8 @@ final class AdminNewsController extends AbstractController
             $newsList[] = $item;
         }
         $this->ctx->set('news_list', $newsList);
+        $this->ctx->set('has_news',  $newsList !== []);
+        $this->ctx->set('can_create', $canCreate);
         $this->ctx->set('base_url',  $selfUrl);
         $this->ctx->set('edit_url_prefix', $this->urlGen->paramPrefix($selfUrl, 'edit'));
         $this->setI18n();
@@ -108,9 +115,25 @@ final class AdminNewsController extends AbstractController
         $content = trim(self::mStr($posted, 'content', ''));
         $hidden  = self::mBool($posted, 'hidden');
 
+        // The page needs admin.news; each change needs its own grant.
+        $needed = match ($action) {
+            'create' => NewsPermission::CREATE,
+            'update' => NewsPermission::EDIT_ANY,
+            'delete' => NewsPermission::DELETE_ANY,
+            default  => null,
+        };
+        if ($needed === null) {
+            return;
+        }
+        if ($this->gate->cannot($needed)) {
+            $this->flash->set('error', $this->t->t('admin.forbidden'));
+            return;
+        }
+
         switch ($action) {
             case 'create':
                 if ($title === '' || $content === '') {
+                    $this->flash->set('error', $this->t->t('admin.news.required'));
                     return;
                 }
                 $r = $this->news->create($title, $content, $hidden);
@@ -124,6 +147,7 @@ final class AdminNewsController extends AbstractController
                 // Same guards as create — an empty title/content (or id<=0) must not
                 // blank an existing row and then flash "updated".
                 if ($id <= 0 || $title === '' || $content === '') {
+                    $this->flash->set('error', $this->t->t('admin.news.required'));
                     return;
                 }
                 $r = $this->news->update($id, $title, $content, $hidden);
@@ -157,5 +181,8 @@ final class AdminNewsController extends AbstractController
         $this->ctx->set('btn_update',     $this->t->t('admin.btn.update'));
         $this->ctx->set('btn_delete',     $this->t->t('admin.btn.delete'));
         $this->ctx->set('btn_edit',       $this->t->t('admin.btn.edit'));
+        $this->ctx->set('btn_cancel',     $this->t->t('admin.btn.cancel'));
+        $this->ctx->set('label_new',      $this->t->t('admin.news.new'));
+        $this->ctx->set('label_no_news',  $this->t->t('admin.news.none'));
     }
 }

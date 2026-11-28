@@ -105,6 +105,9 @@ return [
     'admin.news.created' => 'Notizia creata.',
     'admin.news.updated' => 'Notizia aggiornata.',
     'admin.news.deleted' => 'Notizia eliminata.',
+    'admin.news.required' => 'Una notizia ha bisogno di un titolo e di un testo.',
+    'admin.news.new'      => 'Nuova',
+    'admin.news.none'     => 'Ancora nessuna notizia.',
 
     // ---- Comments -----------------------------------------------------------
     'admin.comments.hidden'   => 'Commento nascosto.',

@@ -358,6 +358,9 @@ return [
     'admin.news.created' => 'News post created.',
     'admin.news.updated' => 'News post updated.',
     'admin.news.deleted' => 'News post deleted.',
+    'admin.news.required' => 'A news post needs a title and a text.',
+    'admin.news.new'      => 'New',
+    'admin.news.none'     => 'No news yet.',
 
     // ---- Comments -----------------------------------------------------------
     'admin.comments.hidden'        => 'Comment hidden.',
