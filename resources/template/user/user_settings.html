@@ -3,19 +3,22 @@
 <h3>{{zkp_settings}}</h3>
 <p>{{zkp_settings_hint}}</p>
 <p><code>{{zkp_current_key}}</code></p>
+{{#key_only}}<p>{{key_only_needs_password}}</p>{{/key_only}}
+{{^key_only}}
 <form method="POST">
   <input type="hidden" name="prg_id" value="{{&prg.enroll_zkp}}">
   <input type="hidden" name="_csrf" value="{{&csrf.enroll_zkp}}">
   <input type="hidden" name="action" value="enroll_zkp">
   <p>{{zkp_keygen_label}}</p>
-  <pre style="white-space:pre-wrap;word-break:break-all">python3 {{#zkp_has_client}}<a href="{{zkp_client_url}}" download="zkp_client.py">zkp_client.py</a>{{/zkp_has_client}}{{^zkp_has_client}}zkp_client.py{{/zkp_has_client}} keygen --key astrx.key {{zkp_keygen_origins}} --username {{zkp_keygen_username}}</pre>
+  <pre class="wrap">python3 {{#zkp_has_client}}<a href="{{zkp_client_url}}" download="zkp_client.py">zkp_client.py</a>{{/zkp_has_client}}{{^zkp_has_client}}zkp_client.py{{/zkp_has_client}} keygen --key astrx.key {{zkp_keygen_origins}} --username {{zkp_keygen_username}}</pre>
   <p>{{zkp_instructions}}</p>
-  <pre style="white-space:pre-wrap;word-break:break-all">python3 {{#zkp_has_client}}<a href="{{zkp_client_url}}" download="zkp_client.py">zkp_client.py</a>{{/zkp_has_client}}{{^zkp_has_client}}zkp_client.py{{/zkp_has_client}} prove --key astrx.key --action enroll</pre>
+  <pre class="wrap">python3 {{#zkp_has_client}}<a href="{{zkp_client_url}}" download="zkp_client.py">zkp_client.py</a>{{/zkp_has_client}}{{^zkp_has_client}}zkp_client.py{{/zkp_has_client}} prove --key astrx.key --action enroll</pre>
   <label>{{zkp_challenge_label}}<br><textarea readonly rows="5" cols="64" spellcheck="false">{{zkp_challenge}}</textarea></label><br>
   <label>{{zkp_proof_label}}<br><textarea name="zkp_proof" rows="5" cols="64" maxlength="4096" spellcheck="false"></textarea></label><br>
   <label>{{zkp_current_password}} <input type="password" name="current_password" autocomplete="current-password"></label>
   <input type="submit" class="input" value="{{zkp_save}}">
 </form>
+{{#zkp_current_key}}
 <form method="POST">
   <input type="hidden" name="prg_id" value="{{&prg.revoke_zkp}}">
   <input type="hidden" name="_csrf" value="{{&csrf.revoke_zkp}}">
@@ -23,6 +26,8 @@
   <label>{{zkp_current_password}} <input type="password" name="current_password" autocomplete="current-password"></label>
   <input type="submit" class="input" value="{{zkp_revoke}}">
 </form>
+{{/zkp_current_key}}
+{{/key_only}}
 {{/zkp_available}}
 <hr>
 {{#show_avatar}}
@@ -32,8 +37,8 @@
   <input type="hidden" name="_csrf"  value="{{&csrf.set_avatar}}">
   <input type="hidden" name="action" value="set_avatar">
   <p>
-    <img src="{{avatar_url}}" alt="avatar" style="width:80px;height:80px;display:block;margin-bottom:6px"><br>
-    <input type="file" name="image"> {{settings_max_size}}: {{max_avatar_mb}} MB<br>
+    <img class="avatar-preview" src="{{avatar_url}}" alt="avatar"><br>
+    <label>{{settings_avatar_file}} <input type="file" name="image"></label> {{settings_max_size}}: {{max_avatar_size}}<br>
     <input type="submit" value="{{settings_set_avatar}}" class="input">
   </p>
 </form>
@@ -85,6 +90,24 @@
 </form>
 <hr>
 <h3>{{settings_password}}</h3>
+{{#key_only}}
+<p>{{key_only_note}}</p>
+<form method="POST">
+  <input type="hidden" name="prg_id" value="{{&prg.set_password}}">
+  <input type="hidden" name="_csrf"  value="{{&csrf.set_password}}">
+  <input type="hidden" name="action" value="set_password">
+  <p>{{key_only_set_hint}}</p>
+  <pre class="wrap">python3 zkp_client.py prove --key astrx.key --action login</pre>
+  <label>{{zkp_challenge_label}}<br><textarea readonly rows="5" cols="64" spellcheck="false">{{key_only_challenge}}</textarea></label><br>
+  <label>{{zkp_proof_label}}<br><textarea name="zkp_proof" rows="5" cols="64" maxlength="4096" spellcheck="false" required></textarea></label>
+  <p>
+    <label>{{settings_new_password}}: <input type="password" name="password" class="input" autocomplete="new-password" required></label><br>
+    <label>{{settings_repeat}}: <input type="password" name="repeat" class="input" autocomplete="new-password" required></label><br>
+    <input type="submit" value="{{key_only_set_heading}}" class="input">
+  </p>
+</form>
+{{/key_only}}
+{{^key_only}}
 <form method="POST">
   <input type="hidden" name="prg_id" value="{{&prg.change_password}}">
   <input type="hidden" name="_csrf"  value="{{&csrf.change_password}}">
@@ -96,6 +119,7 @@
     <input type="submit" value="{{settings_submit}}" class="input">
   </p>
 </form>
+{{/key_only}}
 <hr>
 {{^is_verified}}
 <h3>{{settings_verify_email}}</h3>
@@ -115,7 +139,7 @@
 <div class="flash-warning">
   <strong>{{settings_api_keys_save_now}}</strong> &mdash; {{new_api_key_label}}
   <br><br>
-  <code style="word-break:break-all;font-size:1.05em">{{new_api_key}}</code>
+  <code class="break-all">{{new_api_key}}</code>
   <br><br>
   <em>{{settings_api_keys_save_warn}}</em>
 </div>
@@ -145,7 +169,7 @@
       <td>
         {{^revoked}}
         {{#show_api_key_revoke}}
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
           <input type="hidden" name="prg_id"  value="{{&prg.revoke_api_key}}">
           <input type="hidden" name="_csrf"   value="{{&csrf.revoke_api_key}}">
           <input type="hidden" name="action"  value="revoke_api_key">
@@ -208,6 +232,8 @@
 <hr>
 {{/show_theme_picker}}
 <h3>{{settings_delete}}</h3>
+{{#key_only}}<p>{{key_only_needs_password}}</p>{{/key_only}}
+{{^key_only}}
 <form method="POST">
   <input type="hidden" name="prg_id" value="{{&prg.delete_account}}">
   <input type="hidden" name="_csrf"  value="{{&csrf.delete_account}}">
@@ -218,3 +244,4 @@
     <input type="submit" value="{{settings_submit}}" class="input">
   </p>
 </form>
+{{/key_only}}

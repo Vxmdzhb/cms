@@ -135,6 +135,7 @@ return [
     'user.settings.current_value'     => 'Attuale',
     'user.settings.submit'            => 'Salva',
     'user.settings.avatar'            => 'Avatar',
+    'user.settings.avatar_file'             => 'Immagine',
     'user.settings.set_avatar'        => 'Carica avatar',
     'user.settings.remove_avatar'     => 'Rimuovi avatar',
     'user.settings.max_size'          => 'Dimensione massima',
@@ -145,6 +146,15 @@ return [
     'user.settings.username'          => 'Nome utente',
     'user.settings.new_username'      => 'Nuovo nome utente',
     'user.settings.password'          => 'Cambia password',
+
+    // -------------------------------------------------------------------------
+    // Account senza password (accedono con la chiave)
+    // -------------------------------------------------------------------------
+    'user.key_only.note' => 'Il tuo account non ha una password: accedi con la tua chiave. La password serve anche ad aprire la casella di posta, nella webmail e nei programmi di posta.',
+    'user.key_only.set_heading' => 'Imposta una password',
+    'user.key_only.set_hint' => 'Per confermare che sei tu, firma questa sfida con la tua chiave attuale e incolla qui sotto la prova.',
+    'user.key_only.needs_password' => 'Il tuo account non ha ancora una password. Impostane una (sotto Password) per sostituire o rimuovere la chiave, o per eliminare l\'account.',
+    'user.key_only.saved' => 'Password impostata. Apre anche la tua casella di posta.',
     'user.settings.verify_email'      => 'Verifica email',
     'user.settings.verify_desc'       => 'La tua email di recupero non è ancora verificata. Invia un link di verifica.',
     'user.settings.delete'            => 'Elimina account',

@@ -139,6 +139,7 @@ return [
     'user.settings.current_value'     => 'Current',
     'user.settings.submit'            => 'Save',
     'user.settings.avatar'            => 'Avatar',
+    'user.settings.avatar_file'             => 'Image',
     'user.settings.set_avatar'        => 'Upload avatar',
     'user.settings.remove_avatar'     => 'Remove avatar',
     'user.settings.max_size'          => 'Maximum size',
@@ -149,6 +150,15 @@ return [
     'user.settings.username'          => 'Username',
     'user.settings.new_username'      => 'New username',
     'user.settings.password'          => 'Change password',
+
+    // -------------------------------------------------------------------------
+    // Accounts without a password (they sign in with a key)
+    // -------------------------------------------------------------------------
+    'user.key_only.note' => 'Your account has no password: you sign in with your key. A password is also what opens your mailbox, in the webmail and in mail apps.',
+    'user.key_only.set_heading' => 'Set a password',
+    'user.key_only.set_hint' => 'To confirm it is you, sign this challenge with your current key and paste the proof below.',
+    'user.key_only.needs_password' => 'Your account has no password yet. Set one (under Password) to replace or remove your key, or to delete the account.',
+    'user.key_only.saved' => 'Password set. It also opens your mailbox.',
     'user.settings.verify_email'      => 'Verify email',
     'user.settings.verify_desc'       => 'Your recovery email is not yet verified. Send a verification link.',
     'user.settings.delete'            => 'Delete account',

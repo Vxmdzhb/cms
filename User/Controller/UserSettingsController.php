@@ -178,6 +178,16 @@ final class UserSettingsController extends AbstractController
                 }
                 break;
 
+            case 'set_password':
+                // A key-only account's first password: a proof from its key stands
+                // in for the current password it does not have.
+                $proof = $this->zkp->verify('login', $this->session->username(), self::mStr($posted, 'zkp_proof', ''));
+                if (!$proof->isOk()) { $proof->drainTo($this->collector); break; }
+                $result = $this->userService->setFirstPassword(
+                    $hexId, $proof->unwrap(), self::mStr($posted, 'password', ''), self::mStr($posted, 'repeat', ''),
+                )->drainTo($this->collector);
+                break;
+
             case 'change_password':
                 // Skip the current-password check only for a fresh, one-shot recovery grant
                 // tied to this session (set when the user arrived through a valid recovery
@@ -240,9 +250,7 @@ final class UserSettingsController extends AbstractController
                 // Empty string is allowed and means "revert to global default".
                 $theme = self::mStr($posted, 'theme', '');
                 if ($theme !== '' && !$this->themeService->themeExists($theme)) {
-                    // No flash on this controller — matches the existing pattern
-                    // (all error feedback flows through diagnostics, which the
-                    // template renders inline via the diagnostics panel).
+                    // Errors are diagnostics (the message bar); a success is a flash.
                     $this->emit(new \AstrX\User\Diagnostic\InvalidThemeDiagnostic(
                         'astrx.user/invalid_theme',
                         \AstrX\Result\DiagnosticLevel::WARNING,
@@ -340,6 +348,8 @@ final class UserSettingsController extends AbstractController
         $savedKey = match ($action) {
             'enroll_zkp'     => 'user.zkp.saved',
             'revoke_zkp'     => 'user.zkp.removed',
+            'change_theme'   => 'user.settings.theme_saved',
+            'set_password'   => 'user.key_only.saved',
             'create_api_key' => null, // the new key itself is shown instead
             default          => 'user.settings.saved',
         };
@@ -360,7 +370,7 @@ final class UserSettingsController extends AbstractController
             'change_username', 'change_display_name', 'change_recovery_email',
             'change_password', 'verify_email', 'set_avatar', 'remove_avatar',
             'delete_account', 'change_theme', 'create_api_key', 'revoke_api_key',
-            'enroll_zkp', 'revoke_zkp',
+            'enroll_zkp', 'revoke_zkp', 'set_password',
         ];
         $csrfTokens = [];
         $prgIds     = [];
@@ -378,6 +388,16 @@ final class UserSettingsController extends AbstractController
         }
         foreach (['settings', 'settings_hint', 'current_password', 'save', 'revoke'] as $label) {
             $this->ctx->set('zkp_' . $label, $this->t->t('user.zkp.' . $label));
+        }
+        // A key-only account has no password to confirm changes with: it sets
+        // one first, proving its key on a challenge of its own.
+        $keyOnly = $this->userService->isKeyOnly($hexId);
+        $this->ctx->set('key_only', $keyOnly);
+        if ($keyOnly) {
+            $this->ctx->set('key_only_challenge', $this->zkp->challengeFor('login') ?? '');
+            foreach (['note', 'set_heading', 'set_hint', 'needs_password'] as $label) {
+                $this->ctx->set('key_only_' . $label, $this->t->t('user.key_only.' . $label));
+            }
         }
         $avatarUrl       = $this->urlGen->toPagePath('avatar', [$hexId]);
         // Hide the old-password field only for a fresh recovery grant tied to this
@@ -399,7 +419,7 @@ final class UserSettingsController extends AbstractController
         $this->ctx->set('show_email',        $this->userService->requireRecoveryEmail());
         $this->ctx->set('show_display_name', $this->userService->requireDisplayName());
         $this->ctx->set('show_avatar',       true);
-        $this->ctx->set('max_avatar_mb',     1); // TODO: from AvatarService config
+        $this->ctx->set('max_avatar_size',   self::humanSize($this->avatarService->maxSize()));
 
         // ── API keys ───────────────────────────────────────────
         // List the user's current keys for the management UI. The raw key
@@ -476,6 +496,7 @@ final class UserSettingsController extends AbstractController
         $this->ctx->set('settings_set_avatar',     $this->t->t('user.settings.set_avatar'));
         $this->ctx->set('settings_remove_avatar',  $this->t->t('user.settings.remove_avatar'));
         $this->ctx->set('settings_max_size',       $this->t->t('user.settings.max_size'));
+        $this->ctx->set('settings_avatar_file',    $this->t->t('user.settings.avatar_file'));
         $this->ctx->set('settings_display_name',   $this->t->t('user.settings.display_name'));
         $this->ctx->set('settings_new_display_name',$this->t->t('user.settings.new_display_name'));
         $this->ctx->set('settings_recovery_email', $this->t->t('user.settings.recovery_email'));
@@ -514,5 +535,14 @@ final class UserSettingsController extends AbstractController
         $this->ctx->set('settings_api_keys_save_warn', $this->t->t('user.settings.api_keys_save_warn'));
         $this->ctx->set('settings_api_keys_no_permission', $this->t->t('user.settings.api_keys_no_permission'));
         $this->ctx->set('field_current_value',     $this->t->t('user.settings.current_value'));
+    }
+
+    /** A byte count as people read it: "800 KB", "1 MB", "1.5 MB". */
+    private static function humanSize(int $bytes): string
+    {
+        if ($bytes >= 1048576) {
+            return rtrim(rtrim(number_format($bytes / 1048576, 1, '.', ''), '0'), '.') . ' MB';
+        }
+        return (string) max(1, (int) round($bytes / 1024)) . ' KB';
     }
 }

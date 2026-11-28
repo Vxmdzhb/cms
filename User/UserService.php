@@ -113,7 +113,6 @@ final class UserService
         return null;
     }
 
-
     /**
      * Normalise a username for availability checking.
      * Returns the username lowercased unless case-sensitive usernames are enabled,
@@ -225,7 +224,7 @@ final class UserService
         private readonly UserSession    $session,
         /**
          * Wraps the TOTP secret before it reaches the database — see
-         * encryptTotpSecret(). REQUIRED on purpose: Injector::createClass()
+         * TotpSecretBox. REQUIRED on purpose: Injector::createClass()
          * SKIPS optional parameters, so a default would give this class a
          * private ServerSecret that never sees Session.config.php's
          * `server_secret`, and TOTP rows would be sealed under a different key
@@ -233,6 +232,14 @@ final class UserService
          */
         private readonly ServerSecret   $secret,
     ) {}
+
+    private ?TotpSecretBox $totpBox = null;
+
+    /** The TOTP secret's envelope, keyed by the install's server secret. */
+    private function totpBox(): TotpSecretBox
+    {
+        return $this->totpBox ??= new TotpSecretBox($this->secret);
+    }
 
     // -------------------------------------------------------------------------
     // Public getters (needed by controllers for conditional UI)
@@ -271,7 +278,7 @@ final class UserService
         $flag = $row['totp_enabled'] ?? null;
         if ($flag === 0 || $flag === '0') { return Result::ok($off); }
         if ($flag !== 1 && $flag !== '1') { return $this->opErr('login_failed'); }
-        $secret = $this->decryptTotpSecret(is_string($row['totp_secret'] ?? null) ? $row['totp_secret'] : '');
+        $secret = $this->totpBox()->open(is_string($row['totp_secret'] ?? null) ? $row['totp_secret'] : '');
         if ($secret === '') { return $this->opErr('login_failed'); }
         $recovery = [];
         $rawRec = $row['totp_recovery'] ?? null;
@@ -329,86 +336,10 @@ final class UserService
         $json = json_encode(array_values($recoveryHashes));
         return $this->repo->setTotp(
             $hexId,
-            $this->encryptTotpSecret($secret),
+            $this->totpBox()->seal($secret),
             true,
             $json === false ? '[]' : $json,
         );
-    }
-
-    // ── TOTP secret at rest ───────────────────────────────────────────────────
-    //
-    // The recovery CODES are password_hash()ed, but the secret itself was stored
-    // as the cleartext base32 string it is handed to the authenticator app. The
-    // project's threat model explicitly includes database theft (it is why
-    // sessions are encrypted with the server secret at all), and a stolen
-    // `totp_secret` column is a working second factor for every 2FA user
-    // forever: the thief generates valid codes indefinitely, and the user has no
-    // way to notice. Hashing is not an option — the server must reproduce the
-    // secret to compute the expected code — so it is encrypted under a key
-    // derived from the install's server secret, which does not live in the
-    // database.
-
-    /** Envelope marker and version, so older plaintext rows can be recognised. */
-    private const string TOTP_ENVELOPE_PREFIX = 'enc:v1:';
-
-    /**
-     * AES-256-CTR + HMAC-SHA256 (encrypt-then-MAC), keyed by HKDF from the
-     * install secret. Layout, base64'd behind the prefix:
-     *   [32-byte HMAC][16-byte IV][ciphertext]
-     * Mirrors SecureSessionHandler's session envelope; the info strings differ
-     * so the two key spaces stay separate.
-     */
-    private function encryptTotpSecret(string $plain): string
-    {
-        if ($plain === '') {
-            return '';
-        }
-
-        $ikm        = $this->secret->bytes();
-        $key        = hash_hkdf('sha256', $ikm, 32, 'astrx-totp-enc');
-        $macKey     = hash_hkdf('sha256', $ikm, 32, 'astrx-totp-mac');
-        $iv         = random_bytes(16);
-        $ciphertext = (string) openssl_encrypt($plain, 'AES-256-CTR', $key, OPENSSL_RAW_DATA, $iv);
-        $hmac       = hash_hmac('sha256', $iv . $ciphertext, $macKey, true);
-
-        return self::TOTP_ENVELOPE_PREFIX . base64_encode($hmac . $iv . $ciphertext);
-    }
-
-    /**
-     * Inverse of encryptTotpSecret().
-     *
-     * A value without the envelope prefix is returned as-is: rows written before
-     * this change hold plaintext base32, and refusing them would lock every
-     * existing 2FA user out of their account on upgrade. Such a row is re-wrapped
-     * the next time the user re-enrols. A value that HAS the prefix but fails its
-     * MAC returns '' — that is an unreadable row, and totpInfo() then
-     * returns an unavailable-state error; login must not continue.
-     */
-    private function decryptTotpSecret(string $stored): string
-    {
-        if ($stored === '' || !str_starts_with($stored, self::TOTP_ENVELOPE_PREFIX)) {
-            return $stored;
-        }
-
-        $blob = base64_decode(substr($stored, strlen(self::TOTP_ENVELOPE_PREFIX)), strict: true);
-        if ($blob === false || strlen($blob) <= 48) {
-            return '';
-        }
-
-        $hmac       = substr($blob, 0, 32);
-        $iv         = substr($blob, 32, 16);
-        $ciphertext = substr($blob, 48);
-
-        $ikm    = $this->secret->bytes();
-        $macKey = hash_hkdf('sha256', $ikm, 32, 'astrx-totp-mac');
-        if (!hash_equals(hash_hmac('sha256', $iv . $ciphertext, $macKey, true), $hmac)) {
-            return '';
-        }
-
-        $key   = hash_hkdf('sha256', $ikm, 32, 'astrx-totp-enc');
-        $plain = openssl_decrypt($ciphertext, 'AES-256-CTR', $key, OPENSSL_RAW_DATA, $iv);
-
-        return $plain === false ? '' : $plain;
     }
 
     /**
@@ -788,6 +719,52 @@ final class UserService
         return $updated;
     }
 
+    /**
+     * Whether the account signs in with its key alone: it has no password, so
+     * nothing that asks for one (changing the key, deleting the account, the
+     * mail server) can be used until it sets one.
+     */
+    public function isKeyOnly(string $hexId): bool
+    {
+        $hash = $this->repo->findPasswordHash($hexId);
+        return $hash->isOk() && $hash->unwrap() === self::KEY_ONLY_PASSWORD;
+    }
+
+    /**
+     * Give a key-only account its first password. The proof stands in for the
+     * missing current password: it must come from the account's enrolled key
+     * (a verified login proof, $verifiedPublicKey), on a session of the same
+     * account. Other sessions end, as after any password change.
+     *
+     * @return Result<bool>
+     */
+    public function setFirstPassword(string $hexId, string $verifiedPublicKey, string $newPassword, string $repeat): Result
+    {
+        if (!$this->session->isLoggedIn() || $this->session->userId() !== $hexId || !$this->isKeyOnly($hexId)) {
+            return $this->opErr('login_failed');
+        }
+        $key = $this->repo->findZkpKey($hexId);
+        if (!$key->isOk() || !is_string($key->unwrap()) || !hash_equals($key->unwrap(), $verifiedPublicKey)) {
+            return $this->opErr('wrong_password');
+        }
+        if ($newPassword !== $repeat) {
+            return $this->opErr('passwords_mismatch');
+        }
+        if ($newPassword === '') {
+            return $this->opErr('empty_fields');
+        }
+        $lengthErr = $this->checkPasswordLength($newPassword);
+        if ($lengthErr !== null) {
+            return $lengthErr;
+        }
+        $pwErr = $this->checkRegex($this->passwordRegex, $newPassword);
+        if ($pwErr !== null) {
+            return $this->opErr('invalid_password', $pwErr);
+        }
+        $updated = $this->repo->updatePassword($hexId, password_hash($newPassword, PASSWORD_ARGON2ID));
+        return $updated->isOk() ? $this->evictOtherSessions($hexId, $updated) : $updated;
+    }
+
     /** Coerce a mixed DB/scalar value to int, defaulting to 0. */
     private function intVal(mixed $v): int
     {
@@ -1052,38 +1029,6 @@ final class UserService
     }
 
     /**
-     * A UserSession::login()-ready row for a user whose identity was just proven
-     * another way (a valid single-use recovery token). Same shape as login(), no
-     * password. Lets a logged-out user who followed a valid recovery link set a
-     * new password (see UserController's token branch).
-     *
-     * @return Result<array{id:string,username:string,display_name:string,type:int,verified:bool,avatar:bool,mailbox:string,theme:string}>
-     */
-    public function sessionRowFor(string $hexId): Result
-    {
-        $find = $this->repo->findById($hexId);
-        if (!$find->isOk()) {
-            return Result::err(null, $find->diagnostics());
-        }
-        /** @var array<string,mixed>|null $row */
-        $row = $find->unwrap();
-        if ($row === null || (bool) ($row['deleted'] ?? false)) {
-            return $this->opErr('user_not_found');
-        }
-        return Result::ok([
-            'id'           => is_scalar($row['id'] ?? null) ? (string) $row['id'] : $hexId,
-            'username'     => is_scalar($row['username'] ?? null) ? (string) $row['username'] : '',
-            'display_name' => is_scalar($row['display_name'] ?? null) ? (string) $row['display_name'] : '',
-            // 0 = GUEST is a defensive fallback; findById always returns `type`.
-            'type'         => is_int($row['type'] ?? null) ? $row['type'] : (is_numeric($row['type'] ?? null) ? (int) $row['type'] : 0),
-            'verified'     => (bool) ($row['verified'] ?? false),
-            'avatar'       => (bool) ($row['avatar'] ?? false),
-            'mailbox'      => is_scalar($row['mailbox'] ?? null) ? (string) $row['mailbox'] : '',
-            'theme'        => is_scalar($row['theme'] ?? null) ? (string) $row['theme'] : '',
-        ]);
-    }
-
-    /**
      * The user's stored recovery email (null if none / unknown), for resending a
      * verification link from settings.
      *
@@ -1308,7 +1253,6 @@ final class UserService
         return $this->repo->updateTheme($hexId, $theme === '' ? null : $theme);
     }
 
-
     /**
      * Delete or retire a user account using the specified mode.
      *
@@ -1405,22 +1349,6 @@ final class UserService
     // -------------------------------------------------------------------------
     // Token-unlock check (for settings: skip old_password after recovery token)
     // -------------------------------------------------------------------------
-
-    /**
-     * Check if the user has a consumed (used) token of the given type,
-     * meaning they arrived via a recovery/verification email link.
-     * Used by the settings controller to skip the "old password" field.
-     */
-    public function hasUsedToken(string $hexId, int $tokenType): bool
-    {
-        $result = $this->repo->findTokenData($hexId);
-        if (!$result->isOk() || $result->unwrap() === null) {
-            return false;
-        }
-        /** @var array<string,mixed> $row */
-        $row = $result->unwrap();
-        return (is_int($row['token_type']) ? $row['token_type'] : 0) === $tokenType && (is_int($row['token_used']) ? $row['token_used'] : 0) === 1;
-    }
 
     // -------------------------------------------------------------------------
     // Internal helpers

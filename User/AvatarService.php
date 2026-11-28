@@ -48,6 +48,9 @@ final class AvatarService
 
     public function useIdenticons(): bool { return $this->useIdenticons; }
 
+    /** The largest avatar upload accepted, in bytes (Admin > Users). */
+    public function maxSize(): int { return $this->maxSize; }
+
     // -------------------------------------------------------------------------
 
     public function __construct(
