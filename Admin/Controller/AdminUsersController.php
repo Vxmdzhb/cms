@@ -386,19 +386,9 @@ final class AdminUsersController extends AbstractController
                     : $this->config->getConfigArray('UserService', 'password_regex', []),
             ],
         ];
-        // site_url/site_name (EmailService section) are the base of every emailed
-        // auth link (verification/recovery) and the feed/sitemap absolute URLs —
-        // SYSTEM-level. Only an actor with ADMIN_CONFIG_SYSTEM may write them from
-        // this page, so a MOD (who holds admin.config.users but NOT
-        // admin.config.system) can't repoint auth links to a phishing host (R9
-        // HIGH-2). Skipping the section for a MOD also means a MOD's users-config
-        // save never blanks site_url.
-        if ($this->gate->can(AdminPermission::CONFIG_SYSTEM)) {
-            $sections['EmailService'] = [
-                'site_url'  => self::mStr($p, 'site_url',  ''),
-                'site_name' => self::mStr($p, 'site_name', ''),
-            ];
-        }
+        // The site's address and name, the base of every emailed link, are in
+        // Admin > System (ADMIN_CONFIG_SYSTEM): a MOD, who may edit this page,
+        // cannot repoint auth links to another host.
         return $this->writer->write('User', array_merge($this->loadUserConfig(), $sections));
     }
 
@@ -525,8 +515,6 @@ final class AdminUsersController extends AbstractController
             // Email transactional flags
             $this->ctx->set('cfg_send_verification_email',        $this->config->getConfigBool('UserService', 'send_verification_email',        true));
             $this->ctx->set('cfg_send_password_reset_email',      $this->config->getConfigBool('UserService', 'send_password_reset_email',      true));
-            $this->ctx->set('cfg_site_url',                       $this->config->getConfigString('EmailService','site_url',                     ''));
-            $this->ctx->set('cfg_site_name',                      $this->config->getConfigString('EmailService','site_name',                    'AstrX'));
             $this->ctx->set('cfg_require_display_name',           $this->config->getConfigBool('UserService', 'require_display_name',           false));
             $this->ctx->set('cfg_require_birth_date',             $this->config->getConfigBool('UserService', 'require_birth_date',             false));
             $this->ctx->set('cfg_case_sensitive_usernames',       $this->config->getConfigBool('UserService', 'case_sensitive_usernames',       false));
@@ -663,6 +651,7 @@ final class AdminUsersController extends AbstractController
             $this->ctx->set('btn_cancel',           $this->t->t('admin.btn.cancel'));
             // The delete form's mode picker and the legend under the table.
             $this->ctx->set('deletion_mode_help',           $this->t->t('deletion_mode_help'));
+            $this->ctx->set('label_deletion_mode',          $this->t->t('admin.users.deletion_mode'));
             $this->ctx->set('deletion_mode_legend_heading', $this->t->t('deletion_mode_legend_heading'));
             foreach (['soft_redact', 'hard_redact', 'keep_visible', 'keep_suspended', 'full_delete'] as $mode) {
                 $this->ctx->set('deletion_mode_' . $mode,           $this->t->t('deletion_mode_' . $mode));
@@ -684,8 +673,6 @@ final class AdminUsersController extends AbstractController
             // Email transactional flags
             $this->ctx->set('label_send_verification_email',       $this->t->t('admin.config.field.send_verification_email'));
             $this->ctx->set('label_send_password_reset_email',     $this->t->t('admin.config.field.send_password_reset_email'));
-            $this->ctx->set('label_site_url',                      $this->t->t('admin.config.field.site_url'));
-            $this->ctx->set('label_site_name',                     $this->t->t('admin.config.field.site_name'));
             $this->ctx->set('section_email_settings',              $this->t->t('admin.config.users.email_settings'));
             $this->ctx->set('label_require_display_name',          $this->t->t('admin.config.field.require_display_name'));
             $this->ctx->set('label_require_birth_date',            $this->t->t('admin.config.field.require_birth_date'));

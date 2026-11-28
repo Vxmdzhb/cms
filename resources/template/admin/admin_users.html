@@ -18,23 +18,23 @@
 
     {{#user_list}}
     {{^editing}}
-    <tr{{#deleted}} style="opacity:0.4"{{/deleted}}>
+    <tr class="dimmed"{{#deleted}}{{/deleted}}>
     <td><code>{{id}}</code></td>
     <td>{{username}}<br><small>{{locked_note}}</small></td>
     <td>{{mailbox}}</td>
     <td>{{type}}</td>
-    <td><input type="checkbox" disabled {{#verified}}checked{{/verified}}></td>
-    <td><input type="checkbox" disabled {{#deleted}}checked{{/deleted}}></td>
+    <td><input type="checkbox" disabled {{#verified}}checked{{/verified}} aria-label="{{label_verified}}"></td>
+    <td><input type="checkbox" disabled {{#deleted}}checked{{/deleted}} aria-label="{{label_deleted}}"></td>
     <td>{{created_at}}</td>
     <td>
         <a href="{{edit_url_prefix}}{{id}}" class="input">{{btn_edit}}</a>
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
             <input type="hidden" name="prg_id"   value="{{prg_id}}">
             <input type="hidden" name="_csrf"     value="{{csrf_token}}">
             <input type="hidden" name="section"   value="manage">
             <input type="hidden" name="action"    value="delete">
             <input type="hidden" name="user_id"   value="{{id}}">
-            <select name="deletion_mode" class="input" title="{{deletion_mode_help}}">
+            <select name="deletion_mode" class="input" title="{{deletion_mode_help}}" aria-label="{{label_deletion_mode}}">
                 <option value="soft_redact">{{deletion_mode_soft_redact}}</option>
                 <option value="hard_redact">{{deletion_mode_hard_redact}}</option>
                 <option value="keep_visible">{{deletion_mode_keep_visible}}</option>
@@ -43,7 +43,7 @@
             </select>
             <input type="submit" value="{{btn_delete}}" class="input">
         </form>
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
             <input type="hidden" name="prg_id"   value="{{prg_id}}">
             <input type="hidden" name="_csrf"     value="{{csrf_token}}">
             <input type="hidden" name="section"   value="manage">
@@ -69,50 +69,50 @@
         </td>
         <td>
             <small>{{label_username}}</small><br>
-            <input form="users-update-{{id}}" type="text" name="username" class="input" value="{{username}}"><br>
+            <input form="users-update-{{id}}" type="text" name="username" class="input" value="{{username}}" aria-label="{{label_username}}"><br>
             <small>{{label_display_name}}</small><br>
-            <input form="users-update-{{id}}" type="text" name="display_name" class="input" value="{{display_name}}">
+            <input form="users-update-{{id}}" type="text" name="display_name" class="input" value="{{display_name}}" aria-label="{{label_username}}">
         </td>
         <td>
             <small>{{label_mailbox}}</small><br>
-            <input form="users-update-{{id}}" type="text" name="mailbox" class="input" value="{{mailbox}}"><br>
+            <input form="users-update-{{id}}" type="text" name="mailbox" class="input" value="{{mailbox}}" aria-label="{{label_mailbox}}"><br>
             <small>{{label_email}}</small><br>
-            <input form="users-update-{{id}}" type="text" name="email" class="input" value="{{email}}">
+            <input form="users-update-{{id}}" type="text" name="email" class="input" value="{{email}}" aria-label="{{label_mailbox}}">
         </td>
         <td>
-            <select form="users-update-{{id}}" name="type" class="input">
+            <select form="users-update-{{id}}" name="type" class="input" aria-label="{{label_type}}">
                 {{#type_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/type_options}}
             </select><br>
             <small>{{label_birth}}</small><br>
-            <input form="users-update-{{id}}" type="text" name="birth" class="input" value="{{birth}}" placeholder="YYYY-MM-DD">
+            <input form="users-update-{{id}}" type="text" name="birth" class="input" value="{{birth}}" placeholder="YYYY-MM-DD" aria-label="{{label_type}}">
         </td>
         <td>
             <label><input form="users-update-{{id}}" type="checkbox" name="verified" value="1"{{#verified}} checked{{/verified}}> {{label_verified}}</label><br>
             <label><input form="users-update-{{id}}" type="checkbox" name="deleted"  value="1"{{#deleted}}  checked{{/deleted}}>  {{label_deleted}}</label><br>
             <small>{{label_login_attempts}}</small><br>
-            <input form="users-update-{{id}}" type="number" name="login_attempts" class="input" value="{{login_attempts}}" style="width:5em" min="0"><br>
+            <input form="users-update-{{id}}" type="number" name="login_attempts" class="input w5" value="{{login_attempts}}" min="0" aria-label="{{label_verified}}"><br>
             <small>{{locked_note}}</small>
         </td>
         <td>
             <small>{{label_created_at}}</small><br>
-            <input form="users-update-{{id}}" type="text" name="created_at" class="input" value="{{created_at}}" placeholder="YYYY-MM-DD HH:MM:SS"><br>
+            <input form="users-update-{{id}}" type="text" name="created_at" class="input" value="{{created_at}}" placeholder="YYYY-MM-DD HH:MM:SS" aria-label="{{label_deleted}}"><br>
             <small>{{label_last_access}}</small><br>
-            <input form="users-update-{{id}}" type="text" name="last_access" class="input" value="{{last_access}}" placeholder="YYYY-MM-DD HH:MM:SS">
+            <input form="users-update-{{id}}" type="text" name="last_access" class="input" value="{{last_access}}" placeholder="YYYY-MM-DD HH:MM:SS" aria-label="{{label_deleted}}">
         </td>
         <td colspan="2">
             <small>{{label_password}} — {{label_password_hint}}</small><br>
-            <input form="users-update-{{id}}" type="text" name="password" class="input" value="" autocomplete="off"><br>
+            <input form="users-update-{{id}}" type="text" name="password" class="input" value="" autocomplete="off" aria-label="{{label_created_at}}"><br>
             <label><input form="users-update-{{id}}" type="checkbox" name="hash_password" value="1" checked> {{label_hash_password}}</label>
-            <fieldset style="margin-top:8px;font-size:0.85em">
+            <fieldset class="mt-s small-text">
                 <legend>Token</legend>
                 <small>{{label_token_hash}}</small><br>
-                <input form="users-update-{{id}}" type="text" name="token_hash" class="input" value="{{token_hash}}" style="width:100%"><br>
+                <input form="users-update-{{id}}" type="text" name="token_hash" class="input wide" value="{{token_hash}}" aria-label="{{label_created_at}}"><br>
                 <small>{{label_token_type}}: </small>
-                <input form="users-update-{{id}}" type="number" name="token_type" class="input" value="{{token_type}}" style="width:4em">
+                <input form="users-update-{{id}}" type="number" name="token_type" class="input w4" value="{{token_type}}" aria-label="{{label_created_at}}">
                 &nbsp;
                 <label><input form="users-update-{{id}}" type="checkbox" name="token_used" value="1"{{#token_used}} checked{{/token_used}}> {{label_token_used}}</label><br>
                 <small>{{label_token_expires}}: </small>
-                <input form="users-update-{{id}}" type="text" name="token_expires_at" class="input" value="{{token_expires_at}}" placeholder="YYYY-MM-DD HH:MM:SS">
+                <input form="users-update-{{id}}" type="text" name="token_expires_at" class="input" value="{{token_expires_at}}" placeholder="YYYY-MM-DD HH:MM:SS" aria-label="{{label_created_at}}">
             </fieldset>
             <p>
                 <input form="users-update-{{id}}" type="submit" value="{{btn_update}}" class="input">
@@ -127,7 +127,7 @@
 </table>
 </div>
 
-<details style="margin-top:1em">
+<details class="mt">
 <summary><strong>{{deletion_mode_legend_heading}}</strong></summary>
 <dl>
     <dt><code>soft_redact</code></dt>
@@ -160,12 +160,12 @@
         <tr><th><label for="zkp_enabled">{{zkp_label_enable}}</label></th>
             <td><input type="checkbox" id="zkp_enabled" name="zkp_enabled" value="1"{{#cfg_zkp_enabled}} checked{{/cfg_zkp_enabled}}></td></tr>
         <tr><th><label for="zkp_origins">{{zkp_label_origins}}</label></th>
-            <td><textarea id="zkp_origins" name="zkp_origins" rows="3" class="input" style="width:100%" aria-describedby="zkp_origins_hint" spellcheck="false">{{cfg_zkp_origins}}</textarea><br>
+            <td><textarea id="zkp_origins" name="zkp_origins" rows="3" class="input wide" aria-describedby="zkp_origins_hint" spellcheck="false">{{cfg_zkp_origins}}</textarea><br>
                 <small id="zkp_origins_hint">{{zkp_label_hint}}</small></td></tr>
         <tr><th><label for="zkp_ttl">{{zkp_label_ttl}}</label></th>
             <td><input type="number" id="zkp_ttl" name="zkp_ttl" min="60" max="600" required value="{{cfg_zkp_ttl}}" class="input"></td></tr>
         <tr><th><label for="zkp_help">{{zkp_label_help}}</label></th>
-            <td><input type="text" id="zkp_help" name="zkp_help" value="{{cfg_zkp_help}}" class="input" style="width:100%"></td></tr>
+            <td><input type="text" id="zkp_help" name="zkp_help" value="{{cfg_zkp_help}}" class="input wide"></td></tr>
         <tr><td colspan="2"><input type="submit" value="{{btn_save}}" class="input"></td></tr>
     </table>
 </form>
@@ -178,54 +178,50 @@
     <input type="hidden" name="section" value="userservice">
     <table>
         <tr><th>{{label_token_expiration_time}}</th>
-            <td><input type="number" name="token_expiration_time" value="{{cfg_token_expiration_time}}" min="60" class="input"> s</td></tr>
+            <td><input type="number" name="token_expiration_time" value="{{cfg_token_expiration_time}}" min="60" class="input" aria-label="{{label_token_expiration_time}}"> s</td></tr>
         <tr><th>{{label_allow_register}}</th>
-            <td><input type="checkbox" name="allow_register" value="1"{{#cfg_allow_register}} checked{{/cfg_allow_register}}></td></tr>
+            <td><input type="checkbox" name="allow_register" value="1"{{#cfg_allow_register}} checked{{/cfg_allow_register}} aria-label="{{label_allow_register}}"></td></tr>
         <tr><th>{{label_allow_login_non_verified_users}}</th>
-            <td><input type="checkbox" name="allow_login_non_verified_users" value="1"{{#cfg_allow_login_non_verified_users}} checked{{/cfg_allow_login_non_verified_users}}></td></tr>
+            <td><input type="checkbox" name="allow_login_non_verified_users" value="1"{{#cfg_allow_login_non_verified_users}} checked{{/cfg_allow_login_non_verified_users}} aria-label="{{label_allow_login_non_verified_users}}"></td></tr>
         <tr><th>{{label_require_email}}</th>
-            <td><input type="checkbox" name="require_email" value="1"{{#cfg_require_email}} checked{{/cfg_require_email}}></td></tr>
+            <td><input type="checkbox" name="require_email" value="1"{{#cfg_require_email}} checked{{/cfg_require_email}} aria-label="{{label_require_email}}"></td></tr>
         <tr><th>{{label_mailbox_is_username}}</th>
-            <td><input type="checkbox" name="mailbox_is_username" value="1"{{#cfg_mailbox_is_username}} checked{{/cfg_mailbox_is_username}}></td></tr>
+            <td><input type="checkbox" name="mailbox_is_username" value="1"{{#cfg_mailbox_is_username}} checked{{/cfg_mailbox_is_username}} aria-label="{{label_mailbox_is_username}}"></td></tr>
         <tr><th>{{label_require_recovery_email}}</th>
-            <td><input type="checkbox" name="require_recovery_email" value="1"{{#cfg_require_recovery_email}} checked{{/cfg_require_recovery_email}}></td></tr>
+            <td><input type="checkbox" name="require_recovery_email" value="1"{{#cfg_require_recovery_email}} checked{{/cfg_require_recovery_email}} aria-label="{{label_require_recovery_email}}"></td></tr>
 
-        <tr><th colspan="2" style="text-align:left;padding-top:18px"><strong>{{section_email_settings}}</strong></th></tr>
+        <tr><th class="tl pt-lg" colspan="2"><strong>{{section_email_settings}}</strong></th></tr>
 
         <tr><th>{{label_send_verification_email}}</th>
-            <td><input type="checkbox" name="send_verification_email" value="1"{{#cfg_send_verification_email}} checked{{/cfg_send_verification_email}}></td></tr>
+            <td><input type="checkbox" name="send_verification_email" value="1"{{#cfg_send_verification_email}} checked{{/cfg_send_verification_email}} aria-label="{{label_send_verification_email}}"></td></tr>
         <tr><th>{{label_send_password_reset_email}}</th>
-            <td><input type="checkbox" name="send_password_reset_email" value="1"{{#cfg_send_password_reset_email}} checked{{/cfg_send_password_reset_email}}></td></tr>
-        <tr><th>{{label_site_url}}</th>
-            <td><input type="url" name="site_url" value="{{cfg_site_url}}" class="input" style="width:100%" placeholder="https://example.com"></td></tr>
-        <tr><th>{{label_site_name}}</th>
-            <td><input type="text" name="site_name" value="{{cfg_site_name}}" class="input" style="width:100%"></td></tr>
+            <td><input type="checkbox" name="send_password_reset_email" value="1"{{#cfg_send_password_reset_email}} checked{{/cfg_send_password_reset_email}} aria-label="{{label_send_password_reset_email}}"></td></tr>
         <tr><th>{{label_require_display_name}}</th>
-            <td><input type="checkbox" name="require_display_name" value="1"{{#cfg_require_display_name}} checked{{/cfg_require_display_name}}></td></tr>
+            <td><input type="checkbox" name="require_display_name" value="1"{{#cfg_require_display_name}} checked{{/cfg_require_display_name}} aria-label="{{label_require_display_name}}"></td></tr>
         <tr><th>{{label_require_birth_date}}</th>
-            <td><input type="checkbox" name="require_birth_date" value="1"{{#cfg_require_birth_date}} checked{{/cfg_require_birth_date}}></td></tr>
+            <td><input type="checkbox" name="require_birth_date" value="1"{{#cfg_require_birth_date}} checked{{/cfg_require_birth_date}} aria-label="{{label_require_birth_date}}"></td></tr>
         <tr><th>{{label_case_sensitive_usernames}}</th>
-            <td><input type="checkbox" name="case_sensitive_usernames" value="1"{{#cfg_case_sensitive_usernames}} checked{{/cfg_case_sensitive_usernames}}></td></tr>
+            <td><input type="checkbox" name="case_sensitive_usernames" value="1"{{#cfg_case_sensitive_usernames}} checked{{/cfg_case_sensitive_usernames}} aria-label="{{label_case_sensitive_usernames}}"></td></tr>
         <tr><th>{{label_minimum_age}}</th>
-            <td><input type="number" name="minimum_age" value="{{cfg_minimum_age}}" min="0" class="input"></td></tr>
+            <td><input type="number" name="minimum_age" value="{{cfg_minimum_age}}" min="0" class="input" aria-label="{{label_minimum_age}}"></td></tr>
         <tr><th>{{label_maximum_age}}</th>
-            <td><input type="number" name="maximum_age" value="{{cfg_maximum_age}}" min="0" class="input"></td></tr>
+            <td><input type="number" name="maximum_age" value="{{cfg_maximum_age}}" min="0" class="input" aria-label="{{label_maximum_age}}"></td></tr>
         <tr><th>{{label_login_captcha_type}}</th><td>
-            <select name="login_captcha_type" class="input">
+            <select name="login_captcha_type" class="input" aria-label="{{label_login_captcha_type}}">
                 {{#login_captcha_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/login_captcha_options}}
             </select></td></tr>
         <tr><th>{{label_login_captcha_attempts}}</th>
-            <td><input type="number" name="login_captcha_attempts" value="{{cfg_login_captcha_attempts}}" min="1" class="input"></td></tr>
+            <td><input type="number" name="login_captcha_attempts" value="{{cfg_login_captcha_attempts}}" min="1" class="input" aria-label="{{label_login_captcha_attempts}}"></td></tr>
         <tr><th>{{label_register_captcha_type}}</th><td>
-            <select name="register_captcha_type" class="input">
+            <select name="register_captcha_type" class="input" aria-label="{{label_register_captcha_type}}">
                 {{#register_captcha_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/register_captcha_options}}
             </select></td></tr>
         <tr><th>{{label_recover_captcha_type}}</th><td>
-            <select name="recover_captcha_type" class="input">
+            <select name="recover_captcha_type" class="input" aria-label="{{label_recover_captcha_type}}">
                 {{#recover_captcha_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/recover_captcha_options}}
             </select></td></tr>
         <tr><th>{{label_remember_me_time}}</th>
-            <td><input type="number" name="remember_me_time" value="{{cfg_remember_me_time}}" min="0" class="input"> s</td></tr>
+            <td><input type="number" name="remember_me_time" value="{{cfg_remember_me_time}}" min="0" class="input" aria-label="{{label_remember_me_time}}"> s</td></tr>
     </table>
 
     <h5>{{label_username_regex}}</h5>
@@ -237,11 +233,11 @@
         <tbody>
         {{#username_regex_list}}
         <tr>
-            <td><input type="number" name="username_regex_key[]"          value="{{key}}"  min="1" style="width:4em" class="input"></td>
-            <td><input type="text"   name="username_regex_pattern[]"      value="{{regex}}" style="width:20em" class="input"></td>
-            <td style="text-align:center"><input type="checkbox" name="username_regex_checking_for[]" value="1"{{#checking_for}} checked{{/checking_for}}></td>
-            <td style="text-align:center"><input type="checkbox" name="username_regex_enabled[]"      value="1"{{#enabled}} checked{{/enabled}}></td>
-            <td><input type="text"   name="username_regex_message[]"      value="{{message}}" style="width:18em" class="input"></td>
+            <td><input type="number" name="username_regex_key[]"          value="{{key}}"  min="1" class="input w4" aria-label="{{label_regex_key}}"></td>
+            <td><input type="text"   name="username_regex_pattern[]"      value="{{regex}}" class="input w20" aria-label="{{label_regex_pattern}}"></td>
+            <td class="tc"><input type="checkbox" name="username_regex_checking_for[]" value="1"{{#checking_for}} checked{{/checking_for}} aria-label="{{label_regex_checking_for}}"></td>
+            <td class="tc"><input type="checkbox" name="username_regex_enabled[]"      value="1"{{#enabled}} checked{{/enabled}} aria-label="{{label_regex_enabled}}"></td>
+            <td><input type="text"   name="username_regex_message[]"      value="{{message}}" class="input w18" aria-label="{{label_regex_message}}"></td>
         </tr>
         {{/username_regex_list}}
         {{^has_username_regex}}<tr><td colspan="5"><em>No rules.</em></td></tr>{{/has_username_regex}}
@@ -257,11 +253,11 @@
         <tbody>
         {{#password_regex_list}}
         <tr>
-            <td><input type="number" name="password_regex_key[]"          value="{{key}}"  min="1" style="width:4em" class="input"></td>
-            <td><input type="text"   name="password_regex_pattern[]"      value="{{regex}}" style="width:20em" class="input"></td>
-            <td style="text-align:center"><input type="checkbox" name="password_regex_checking_for[]" value="1"{{#checking_for}} checked{{/checking_for}}></td>
-            <td style="text-align:center"><input type="checkbox" name="password_regex_enabled[]"      value="1"{{#enabled}} checked{{/enabled}}></td>
-            <td><input type="text"   name="password_regex_message[]"      value="{{message}}" style="width:18em" class="input"></td>
+            <td><input type="number" name="password_regex_key[]"          value="{{key}}"  min="1" class="input w4" aria-label="{{label_regex_key}}"></td>
+            <td><input type="text"   name="password_regex_pattern[]"      value="{{regex}}" class="input w20" aria-label="{{label_regex_pattern}}"></td>
+            <td class="tc"><input type="checkbox" name="password_regex_checking_for[]" value="1"{{#checking_for}} checked{{/checking_for}} aria-label="{{label_regex_checking_for}}"></td>
+            <td class="tc"><input type="checkbox" name="password_regex_enabled[]"      value="1"{{#enabled}} checked{{/enabled}} aria-label="{{label_regex_enabled}}"></td>
+            <td><input type="text"   name="password_regex_message[]"      value="{{message}}" class="input w18" aria-label="{{label_regex_message}}"></td>
         </tr>
         {{/password_regex_list}}
         {{^has_password_regex}}<tr><td colspan="5"><em>No rules.</em></td></tr>{{/has_password_regex}}
@@ -278,11 +274,11 @@
     <input type="hidden" name="section" value="avatar">
     <table>
         <tr><th>{{label_avatar_dir}}</th>
-            <td><input type="text" name="avatar_dir" value="{{cfg_avatar_dir}}" style="width:30em" class="input"></td></tr>
+            <td><input type="text" name="avatar_dir" value="{{cfg_avatar_dir}}" class="input w30" aria-label="{{label_avatar_dir}}"></td></tr>
         <tr><th>{{label_avatar_file_size}}</th>
-            <td><input type="number" name="avatar_file_size" value="{{cfg_avatar_file_size}}" min="1024" class="input"> bytes</td></tr>
+            <td><input type="number" name="avatar_file_size" value="{{cfg_avatar_file_size}}" min="1024" class="input" aria-label="{{label_avatar_file_size}}"> bytes</td></tr>
         <tr><th>{{label_use_identicons}}</th>
-            <td><input type="checkbox" name="use_identicons" value="1"{{#cfg_use_identicons}} checked{{/cfg_use_identicons}}></td></tr>
+            <td><input type="checkbox" name="use_identicons" value="1"{{#cfg_use_identicons}} checked{{/cfg_use_identicons}} aria-label="{{label_use_identicons}}"></td></tr>
         <tr><td colspan="2"><input type="submit" value="{{btn_save}}" class="input"></td></tr>
     </table>
 </form>
@@ -294,13 +290,13 @@
     <input type="hidden" name="section" value="identicon">
     <table>
         <tr><th>{{label_identicon_size}}</th>
-            <td><input type="number" name="size" value="{{cfg_identicon_size}}" min="16" class="input"> px</td></tr>
+            <td><input type="number" name="size" value="{{cfg_identicon_size}}" min="16" class="input" aria-label="{{label_identicon_size}}"> px</td></tr>
         <tr><th>{{label_identicon_tiles}}</th>
-            <td><input type="number" name="tiles" value="{{cfg_identicon_tiles}}" min="2" class="input"></td></tr>
+            <td><input type="number" name="tiles" value="{{cfg_identicon_tiles}}" min="2" class="input" aria-label="{{label_identicon_tiles}}"></td></tr>
         <tr><th>{{label_identicon_colors}}</th>
-            <td><input type="number" name="colors" value="{{cfg_identicon_colors}}" min="1" class="input"></td></tr>
+            <td><input type="number" name="colors" value="{{cfg_identicon_colors}}" min="1" class="input" aria-label="{{label_identicon_colors}}"></td></tr>
         <tr><th>{{label_identicon_high_quality}}</th>
-            <td><input type="checkbox" name="high_quality" value="1"{{#cfg_identicon_high_quality}} checked{{/cfg_identicon_high_quality}}></td></tr>
+            <td><input type="checkbox" name="high_quality" value="1"{{#cfg_identicon_high_quality}} checked{{/cfg_identicon_high_quality}} aria-label="{{label_identicon_high_quality}}"></td></tr>
         <tr><td colspan="2"><input type="submit" value="{{btn_save}}" class="input"></td></tr>
     </table>
 </form>

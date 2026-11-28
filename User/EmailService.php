@@ -4,11 +4,11 @@ declare(strict_types=1);
 namespace AstrX\User;
 
 use AstrX\Config\ConfigDomain;
-use AstrX\Config\InjectConfig;
 use AstrX\I18n\Translator;
 use AstrX\Result\DiagnosticLevel;
 use AstrX\Result\Diagnostics;
 use AstrX\Result\Result;
+use AstrX\Page\SiteAddress;
 use AstrX\Routing\UrlGenerator;
 use AstrX\Template\TemplateEngine;
 use AstrX\Mail\Mailer;
@@ -38,21 +38,12 @@ use AstrX\Mail\Mailer;
 #[ConfigDomain('EmailService', file: 'User')]
 final class EmailService
 {
-    /** Base URL of the site (e.g. "https://example.com"), for absolute links in emails. */
-    private string $siteUrl = '';
-    /** Public name of the site, used in greetings and signatures. */
-    private string $siteName = 'AstrX';
-
-    #[InjectConfig('site_url')]
-    public function setSiteUrl(string $v): void  { $this->siteUrl  = rtrim($v, '/'); }
-    #[InjectConfig('site_name')]
-    public function setSiteName(string $v): void { $this->siteName = $v; }
-
     public function __construct(
         private readonly Mailer          $mailer,
         private readonly TemplateEngine  $templates,
         private readonly Translator      $t,
         private readonly UrlGenerator    $urlGen,
+        private readonly SiteAddress     $site,
     ) {}
 
     // -------------------------------------------------------------------------
@@ -81,8 +72,8 @@ final class EmailService
             toName:     $toName,
             vars:       [
                 'username' => $username,
-                'site_name'=> $this->siteName,
-                'site_url' => $this->siteUrl,
+                'site_name'=> $this->site->name(),
+                'site_url' => $this->site->base(),
                 'link'     => $this->buildTokenLink($token, $userHexId),
             ],
         );
@@ -108,35 +99,11 @@ final class EmailService
             toName:     $toName,
             vars:       [
                 'username' => $username,
-                'site_name'=> $this->siteName,
-                'site_url' => $this->siteUrl,
+                'site_name'=> $this->site->name(),
+                'site_url' => $this->site->base(),
                 'link'     => $this->buildTokenLink($token, $userHexId),
             ],
         );
-    }
-
-    /**
-     * Generic notification email — admins to users, system announcements, etc.
-     *
-     * @return Result<bool>
-     */
-    public function sendNotificationEmail(
-        string $toAddress,
-        string $toName,
-        string $subject,
-        string $bodyText,
-        string $bodyHtml = '',
-    ): Result {
-        $sendResult = $this->mailer->send(
-            $toAddress,
-            $toName,
-            $subject,
-            $bodyText,
-            $bodyHtml,
-        );
-        return $sendResult->isOk()
-            ? Result::ok(true)
-            : Result::err(false, $sendResult->diagnostics());
     }
 
     // -------------------------------------------------------------------------
@@ -164,9 +131,17 @@ final class EmailService
         $subjectRaw = $this->t->t($subjectKey, fallback: '');
         if ($subjectRaw === '' || $subjectRaw === $subjectKey) {
             // Fall back to a generic subject so the email still goes out.
-            $subjectRaw = $this->siteName;
+            $subjectRaw = $this->site->name();
         }
         $subject = $this->interpolate($subjectRaw, $vars);
+
+        // The prose of the body, from the lang catalog like the subject, so the
+        // message is in the visitor's language. Templates only lay it out.
+        foreach (['title', 'greeting', 'intro', 'action', 'button', 'paste', 'ignore'] as $part) {
+            $key = 'email.' . $kind . '.' . $part;
+            $vars['t_' . $part] = $this->t->has($key) ? $this->interpolate($this->t->t($key), $vars) : '';
+        }
+        $vars['lang'] = $this->t->getLocale();
 
         // Bodies — Mustache-rendered from email/<kind>.{html,txt}.
         $htmlResult = $this->templates->renderTemplate('email/' . $kind . '_html', $vars);
@@ -223,9 +198,8 @@ final class EmailService
             ['_token' => $token, '_uid' => $userHexId],
             includeSid: false,
         );
-        return $this->siteUrl !== ''
-            ? $this->siteUrl . $relative
-            : $relative;
+        // The address the visitor is using (an onion over Tor), see SiteAddress.
+        return $this->site->base() . $relative;
     }
 
     /**

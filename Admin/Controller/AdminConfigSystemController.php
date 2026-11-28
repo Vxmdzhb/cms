@@ -317,6 +317,25 @@ final class AdminConfigSystemController extends AbstractController
      * "resources/template\0/evil" as "resources/template", so a value that
      * passes is_dir() would not be the value that is stored.
      */
+    /**
+     * An absolute http(s) URL without a trailing slash, or '' when the value is
+     * not one (a link in an email must work from outside the site).
+     */
+    private static function absoluteUrl(string $value): string
+    {
+        $value = rtrim(trim($value), '/');
+        $parts = parse_url($value);
+        return is_array($parts) && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            && ($parts['host'] ?? '') !== '' ? $value : '';
+    }
+
+    /** The trimmed value, or the default when it is empty. */
+    private static function nonEmpty(string $value, string $default): string
+    {
+        $value = trim($value);
+        return $value !== '' ? $value : $default;
+    }
+
     private static function normaliseDir(string $raw): string
     {
         $dir = trim($raw);
@@ -377,6 +396,14 @@ final class AdminConfigSystemController extends AbstractController
 
         return $this->writer->write('ContentManager', [
             'ContentManager' => [
+                'website_name' => self::nonEmpty(self::mStr($p, 'website_name', ''), 'AstrX'),
+                'site_url'       => self::absoluteUrl(self::mStr($p, 'site_url', '')),
+                'alternate_urls' => array_values(array_filter(array_map(
+                    self::absoluteUrl(...),
+                    preg_split('/\s+/', self::mStr($p, 'alternate_urls', '')) ?: [],
+                ), static fn (string $u): bool => $u !== '')),
+                'title_url'    => self::nonEmpty(self::mStr($p, 'title_url', ''), '/'),
+                'icon'         => self::nonEmpty(self::mStr($p, 'icon', ''), '/favicon.ico'),
                 'default_template' => trim(
                     self::mStr($p, 'default_template', 'default')
                 ),
@@ -648,6 +675,11 @@ final class AdminConfigSystemController extends AbstractController
         );
 
         // ContentManager
+        foreach (['website_name' => 'AstrX', 'site_url' => '', 'title_url' => '/', 'icon' => '/favicon.ico'] as $key => $default) {
+            $this->ctx->set('cfg_' . $key, $this->config->getConfigString('ContentManager', $key, $default));
+        }
+        $this->ctx->set('cfg_alternate_urls', implode("\n", array_filter(
+            $this->config->getConfigArray('ContentManager', 'alternate_urls', []), 'is_string')));
         $this->ctx->set(
             'cfg_default_template',
             $this->config->getConfigString(
@@ -934,6 +966,9 @@ final class AdminConfigSystemController extends AbstractController
             'label_fallback_to_key',
             $this->t->t('admin.config.field.fallback_to_key')
         );
+        foreach (['website_name', 'site_url', 'site_url_hint', 'alternate_urls', 'alternate_urls_hint', 'title_url', 'icon'] as $key) {
+            $this->ctx->set('label_' . $key, $this->t->t('admin.config.field.' . $key));
+        }
         $this->ctx->set(
             'label_default_template',
             $this->t->t('admin.config.field.default_template')

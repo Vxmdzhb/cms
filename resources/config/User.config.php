@@ -18,11 +18,14 @@ return [
         'token_expiration_time' => 21600,
         'allow_register' => true,
         'allow_login_non_verified_users' => true,
+        // Every account gets a mailbox (sign-up creates it; the key's name is
+        // older than the setting's meaning). The recovery email address is
+        // require_recovery_email below.
         'require_email' => true,
         // The account's mailbox is its username, so sign-up asks for neither a
-        // mailbox nor anything else beyond username and password. Turn off
-        // (together with WebmailService.mailbox_is_username, if module-webmail
-        // is installed) to let people choose a mailbox name.
+        // mailbox nor anything else beyond username and password, and the
+        // webmail opens that mailbox. Turn off to let people choose a mailbox
+        // name.
         'mailbox_is_username' => true,
         'require_recovery_email' => false,
         // Verification email policy:
@@ -122,14 +125,5 @@ return [
         'avatar_dir' => '/app/resources/avatar',
         'avatar_file_size' => 1048576,
         'use_identicons' => true,
-    ],
-    'EmailService' => [
-        // Absolute base URL for links in emails. Without this, emails contain
-        // relative URLs which break when opened from a mail client. Set this
-        // to your public site URL (e.g. 'https://example.com' or, for Tor,
-        // 'http://abc123.onion').
-        'site_url'  => getenv('SITE_URL')  ?: '',
-        // Site name used in greetings and signatures.
-        'site_name' => getenv('SITE_NAME') ?: 'AstrX',
     ],
 ];

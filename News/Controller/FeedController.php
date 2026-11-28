@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 namespace AstrX\News\Controller;
 
-use AstrX\Config\Config;
 use AstrX\Http\Request;
 use AstrX\I18n\Translator;
+use AstrX\Auth\Gate;
+use AstrX\News\NewsPermission;
 use AstrX\News\NewsRepository;
+use AstrX\Page\SiteAddress;
 use AstrX\Result\DiagnosticsCollector;
 use AstrX\Result\Result;
 use AstrX\Routing\CurrentUrl;
@@ -37,7 +39,8 @@ final class FeedController extends AbstractController
         private readonly NewsRepository   $news,
         private readonly Translator       $t,
         private readonly CurrentUrl       $currentUrl,
-        private readonly Config           $config,
+        private readonly Gate             $gate,
+        private readonly SiteAddress      $site,
     ) {
         parent::__construct($collector);
     }
@@ -45,24 +48,18 @@ final class FeedController extends AbstractController
     /** @return Result<mixed> */
     public function handle(): Result
     {
+        if ($this->gate->cannot(NewsPermission::VIEW)) {
+            return $this->forbidden();
+        }
         $newsResult = $this->news->fetchRecent(20);
         $newsResult->drainTo($this->collector);
         $items = $newsResult->isOk() ? $newsResult->unwrap() : [];
 
         $lang     = $this->currentUrl->get('lang', 'en');
         $locale   = is_scalar($lang) ? (string) $lang : 'en';
-        $siteUrl  = rtrim($this->config->getConfigString('EmailService', 'site_url', ''), '/');
-        $siteName = $this->config->getConfigString('EmailService', 'site_name', 'AstrX');
-
-        // If site_url isn't configured, build a best-effort absolute base
-        // from the current request. Beats emitting relative URLs that break
-        // in feed readers.
-        if ($siteUrl === '') {
-            $scheme = ($_SERVER['HTTPS'] ?? '') !== '' ? 'https' : 'http';
-            $host   = is_scalar($_SERVER['HTTP_HOST'] ?? null)
-                ? (string) $_SERVER['HTTP_HOST'] : 'localhost';
-            $siteUrl = $scheme . '://' . $host;
-        }
+        // The address the reader used (an onion over Tor), see SiteAddress.
+        $siteUrl  = $this->site->base();
+        $siteName = $this->site->name();
 
         $homeUrl = $siteUrl . '/' . $locale;
         $selfUrl = $siteUrl . $this->request->uri()->path();

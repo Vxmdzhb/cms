@@ -8,7 +8,7 @@ return [
     'admin.zkp.heading' => 'Accesso a conoscenza zero (ZKP)',
     'admin.zkp.enable' => 'Abilita la registrazione e l’accesso con chiave',
     'admin.zkp.origins' => 'Origini pubbliche consentite, una per riga',
-    'admin.zkp.hint' => 'Inserisci l’origine esatta del browser, come https://example.org, senza percorso o barra finale. HTTP è supportato per i servizi onion v3 e in locale.',
+    'admin.zkp.hint' => 'Inserisci l\'origine esatta del browser, come https://example.org, senza percorso né barra finale. HTTP è supportato sui servizi onion v3 e su loopback. Se vuoto, si usano gli indirizzi del sito (Amministrazione > Sistema).',
     'admin.zkp.help' => 'URL della guida alle chiavi (facoltativo)',
     'admin.zkp.ttl' => 'Durata delle nuove sfide in secondi (60–600)',
     'admin.zkp.observed' => 'Origine rilevata da PHP per questa richiesta:',
@@ -334,8 +334,7 @@ return [
     'admin.config.users.email_settings'      => 'Impostazioni email',
     'admin.config.field.send_verification_email' => 'Invia email di verifica alla registrazione',
     'admin.config.field.send_password_reset_email' => 'Invia email di reset password',
-    'admin.config.field.site_url'                => 'URL del sito (assoluto, usato nei link delle email)',
-    'admin.config.field.site_name'               => 'Nome del sito (usato in oggetto e firma delle email)',
+    'admin.config.field.site_url'                => 'Indirizzo del sito',
 
     // ==== Backfill parità con en =============================================
 
@@ -464,7 +463,7 @@ return [
     'admin.config.field.token_expiration_time'    => 'Scadenza token (secondi)',
     'admin.config.field.allow_register'           => 'Consenti registrazione',
     'admin.config.field.allow_login_non_verified_users' => 'Consenti accessi non verificati',
-    'admin.config.field.require_email_user'       => 'Richiedi email',
+    'admin.config.field.require_email_user'       => 'Ogni account riceve una casella di posta',
     'admin.config.field.mailbox_is_username'      => 'La casella è il nome utente (la registrazione non chiede la casella)',
     'admin.config.field.require_recovery_email'   => 'Richiedi email di recupero',
     'admin.config.field.require_display_name'     => 'Richiedi nome visualizzato',
@@ -500,6 +499,12 @@ return [
     'admin.config.field.mailbox_domain'           => 'Dominio casella',
     'admin.config.field.mailapi_url'              => 'URL API mail',
     'admin.config.field.mailapi_secret'           => 'Segreto API mail',
+    'admin.config.field.website_name'             => 'Nome del sito',
+    'admin.config.field.title_url'                => 'Link del titolo',
+    'admin.config.field.icon'                     => 'URL della favicon',
+    'admin.config.field.site_url_hint'            => 'Assoluto, ad es. https://example.com: la base dei link nelle email, nel feed e nella sitemap.',
+    'admin.config.field.alternate_urls'           => 'Altri indirizzi',
+    'admin.config.field.alternate_urls_hint'      => 'Altri indirizzi su cui è servito il sito, uno per riga, come il suo onion Tor (http://….onion). Chi visita uno di questi riceve link verso di esso.',
 
     // ---- Config — System section headings -----------------------------------
     'admin.config.system.heading'        => 'Configurazione di sistema',
@@ -591,11 +596,6 @@ return [
 
     // ---- Users — deletion mode ----------------------------------------------
     'admin.users.deletion_mode'        => 'Modalità di eliminazione',
-    'admin.users.deletion_mode.full_delete'    => 'Eliminazione completa (drastica — rimuove tutti i dati e i commenti)',
-    'admin.users.deletion_mode.hard_redact'    => 'Hard redact (cancella i dati personali, riassegna i commenti al ghost)',
-    'admin.users.deletion_mode.soft_redact'    => 'Soft redact (nascondi i contenuti, mantieni i dati)',
-    'admin.users.deletion_mode.keep_visible'   => 'Mantieni visibile (chiudi l\'account, i contenuti restano)',
-    'admin.users.deletion_mode.keep_suspended' => 'Mantieni sospeso (nascondi al pubblico, gli admin possono vedere)',
 
     // ---- Audit log ----------------------------------------------------------
     'admin.nav.audit_log'               => 'Registro di audit',

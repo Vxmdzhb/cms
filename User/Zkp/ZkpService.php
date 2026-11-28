@@ -7,6 +7,7 @@ use AstrX\Config\InjectConfig;
 use AstrX\Config\ConfigDomain;
 use AstrX\Http\Request;
 use AstrX\I18n\Translator;
+use AstrX\Page\SiteAddress;
 use AstrX\Result\DiagnosticLevel;
 use AstrX\Result\Diagnostics;
 use AstrX\Result\Result;
@@ -26,7 +27,11 @@ final class ZkpService
     private array $origins = [];
     private string $helpUrl = '';
 
-    public function __construct(private readonly ChallengeRepository $challenges, private readonly Request $request) {}
+    public function __construct(
+        private readonly ChallengeRepository $challenges,
+        private readonly Request $request,
+        private readonly SiteAddress $site,
+    ) {}
 
     #[InjectConfig('challenge_ttl')]
     public function setChallengeTtl(int $seconds): void
@@ -90,7 +95,29 @@ final class ZkpService
     {
         if (!$this->enabled || !Proof::available()) { return null; }
         $origin = $this->requestOrigin();
-        return self::validOrigin($origin) && in_array($origin, $this->origins, true) ? $origin : null;
+        return self::validOrigin($origin) && in_array($origin, $this->origins(), true) ? $origin : null;
+    }
+
+    /**
+     * The origins keys work on: the configured list, or when it is empty the
+     * site's addresses (Admin > System: its address and the others, such as
+     * its onion). Both are set by an administrator, never taken from a Host
+     * header.
+     *
+     * @return list<string>
+     */
+    public function origins(): array
+    {
+        if ($this->origins !== []) { return $this->origins; }
+        $origins = [];
+        foreach ($this->site->addresses() as $url) {
+            $parts = parse_url($url);
+            if (!is_array($parts) || !isset($parts['scheme'], $parts['host'])) { continue; }
+            $origin = strtolower($parts['scheme']) . '://' . strtolower($parts['host'])
+                . (isset($parts['port']) ? ':' . $parts['port'] : '');
+            if (self::validOrigin($origin)) { $origins[] = $origin; }
+        }
+        return $origins;
     }
 
     /** Read-only checks for the system administrator on this origin. */
@@ -144,6 +171,35 @@ final class ZkpService
     }
 
     /**
+     * The encoded challenge for an action on this origin, for a form that asks
+     * for a key proof besides the one present() renders (Settings asks a
+     * key-only account to prove its current key before it sets a password).
+     * Null when keys are unavailable here.
+     */
+    public function challengeFor(string $action): ?string
+    {
+        $origin = $this->origin();
+        if ($origin === null || !in_array($action, ['register', 'login', 'enroll'], true)) { return null; }
+        try {
+            return $this->challenge($action, $origin);
+        } catch (\PDOException | \RuntimeException) {
+            return null;
+        }
+    }
+
+    /** The session's live challenge for $action, issuing a new one when there is none. */
+    private function challenge(string $action, string $origin): string
+    {
+        if (!headers_sent()) { header('Cache-Control: private, no-store'); }
+        $binding = $this->binding();
+        $saved = $_SESSION['_zkp_challenge_' . $action] ?? '';
+        $challenge = is_string($saved) ? $this->challenges->find($saved, $binding, $action, $origin, time()) : null;
+        if ($challenge === null) { $challenge = $this->challenges->issue($binding, $action, $origin, time(), $this->ttl); }
+        $_SESSION['_zkp_challenge_' . $action] = $challenge['nonce'];
+        return Proof::encode($challenge);
+    }
+
+    /**
      * Use the existing form's PRG, CSRF and captcha; only add the alternative.
      *
      * @param string $clientUrl where zkp_client.py can be downloaded; empty
@@ -159,16 +215,11 @@ final class ZkpService
         $ctx->set('zkp_available', false);
         $origin = $this->origin();
         if ($origin === null || !in_array($action, ['register', 'login', 'enroll'], true)) { return; }
-        if (!headers_sent()) { header('Cache-Control: private, no-store'); }
         try {
-            $binding = $this->binding();
-            $saved = $_SESSION['_zkp_challenge_' . $action] ?? '';
-            $challenge = is_string($saved) ? $this->challenges->find($saved, $binding, $action, $origin, time()) : null;
-            if ($challenge === null) { $challenge = $this->challenges->issue($binding, $action, $origin, time(), $this->ttl); }
-            $_SESSION['_zkp_challenge_' . $action] = $challenge['nonce'];
+            $challenge = $this->challenge($action, $origin);
             $t->load('User');
             $ctx->set('zkp_available', true);
-            $ctx->set('zkp_challenge', Proof::encode($challenge));
+            $ctx->set('zkp_challenge', $challenge);
             foreach (['instructions', 'challenge_label', 'proof_label', 'help'] as $label) {
                 $ctx->set('zkp_' . $label, $t->t('user.zkp.' . $label));
             }
@@ -180,7 +231,7 @@ final class ZkpService
             $keygen = $action !== 'login';
             $ctx->set('zkp_show_keygen', $keygen);
             if ($keygen) {
-                $origins = array_values(array_unique([$origin, ...array_filter($this->origins, self::validOrigin(...))]));
+                $origins = array_values(array_unique([$origin, ...array_filter($this->origins(), self::validOrigin(...))]));
                 $ctx->set('zkp_keygen_origins', implode(' ', array_map(static fn (string $o): string => '--origin ' . $o, $origins)));
                 $placeholder = $t->t('user.zkp.username_placeholder');
                 $ctx->set('zkp_keygen_username', $username !== '' ? $username : $placeholder);
