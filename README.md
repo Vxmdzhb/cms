@@ -9,7 +9,7 @@ lockdown), comments, news, invites and data retention.
 
 It also defines the extension points optional modules answer
 (`Retention\RetentionSource`, `Page\SitemapSource`, `User\LoginListener`,
-`User\UserHomeSection`, `Admin\AdminDashboardSection`; see
+`User\UserHomeSection`; see
 [modules](https://github.com/Vxmdzhb/astrx/blob/main/docs/MODULES.md)).
 
 `resources/` holds the admin and account templates, their catalogs (en, it),

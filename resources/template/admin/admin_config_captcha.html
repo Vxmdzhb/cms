@@ -19,9 +19,9 @@
   <input type="hidden" name="section" value="service">
   <table>
     <tr><th>{{label_captcha_expiration}}</th>
-      <td><input type="number" name="captcha_expiration" value="{{cfg_captcha_expiration}}" min="60" class="input"> s</td></tr>
+      <td><input type="number" name="captcha_expiration" value="{{cfg_captcha_expiration}}" min="60" class="input" aria-label="{{label_captcha_expiration}}"> s</td></tr>
     <tr><th>{{label_reload_enabled}}</th>
-      <td><input type="checkbox" name="reload_enabled" value="1"{{#cfg_reload_enabled}} checked{{/cfg_reload_enabled}} class="input"></td></tr>
+      <td><input type="checkbox" name="reload_enabled" value="1"{{#cfg_reload_enabled}} checked{{/cfg_reload_enabled}} class="input" aria-label="{{label_reload_enabled}}"></td></tr>
     <tr><td colspan="2"><input type="submit" value="{{btn_save}}" class="input"></td></tr>
   </table>
 </form>
@@ -36,22 +36,22 @@
   <input type="hidden" name="section" value="context_difficulty">
   <table>
     <tr><th>{{label_login_captcha_difficulty}}</th><td>
-      <select name="login_captcha_difficulty" class="input">
+      <select name="login_captcha_difficulty" class="input" aria-label="{{label_login_captcha_difficulty}}">
         {{#login_captcha_difficulty_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/login_captcha_difficulty_options}}
       </select>
     </td></tr>
     <tr><th>{{label_register_captcha_difficulty}}</th><td>
-      <select name="register_captcha_difficulty" class="input">
+      <select name="register_captcha_difficulty" class="input" aria-label="{{label_register_captcha_difficulty}}">
         {{#register_captcha_difficulty_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/register_captcha_difficulty_options}}
       </select>
     </td></tr>
     <tr><th>{{label_recover_captcha_difficulty}}</th><td>
-      <select name="recover_captcha_difficulty" class="input">
+      <select name="recover_captcha_difficulty" class="input" aria-label="{{label_recover_captcha_difficulty}}">
         {{#recover_captcha_difficulty_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/recover_captcha_difficulty_options}}
       </select>
     </td></tr>
     <tr><th>{{label_comment_captcha_difficulty}}</th><td>
-      <select name="comment_captcha_difficulty" class="input">
+      <select name="comment_captcha_difficulty" class="input" aria-label="{{label_comment_captcha_difficulty}}">
         {{#comment_captcha_difficulty_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/comment_captcha_difficulty_options}}
       </select>
     </td></tr>
@@ -68,71 +68,71 @@
   <table>
 
     <tr><th>{{label_captcha_type}}</th><td>
-      <select name="captcha_type" class="input">
+      <select name="captcha_type" class="input" aria-label="{{label_captcha_type}}">
         {{#type_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/type_options}}
       </select>
     </td></tr>
     <tr><th>{{label_captcha_length}}</th>
-      <td><input type="number" name="captcha_length" value="{{cfg_captcha_length}}" min="1" max="20" class="input"></td></tr>
+      <td><input type="number" name="captcha_length" value="{{cfg_captcha_length}}" min="1" max="20" class="input" aria-label="{{label_captcha_length}}"></td></tr>
     <tr><th>{{label_char_list}}</th>
-      <td><input type="text" name="char_list" value="{{cfg_char_list}}" style="width:30em" class="input"></td></tr>
+      <td><input type="text" name="char_list" value="{{cfg_char_list}}" class="input w30" aria-label="{{label_char_list}}"></td></tr>
 
     <tr><th colspan="2">Canvas</th></tr>
     <tr><th>{{label_image_width}}</th>
-      <td><input type="number" name="image_width" value="{{cfg_image_width}}" min="1" class="input"> <small>(1 = auto)</small></td></tr>
+      <td><input type="number" name="image_width" value="{{cfg_image_width}}" min="1" class="input" aria-label="{{label_image_width}}"> <small>(1 = auto)</small></td></tr>
     <tr><th>{{label_image_height}}</th>
-      <td><input type="number" name="image_height" value="{{cfg_image_height}}" min="1" class="input"> <small>(1 = auto)</small></td></tr>
+      <td><input type="number" name="image_height" value="{{cfg_image_height}}" min="1" class="input" aria-label="{{label_image_height}}"> <small>(1 = auto)</small></td></tr>
 
     <tr><th colspan="2">Colors</th></tr>
     <tr><th>{{label_background_color}}</th>
-      <td><input type="text" name="background_color" value="{{cfg_background_color}}" maxlength="6" style="width:6em" class="input"></td></tr>
+      <td><input type="text" name="background_color" value="{{cfg_background_color}}" maxlength="6" class="input w6" aria-label="{{label_background_color}}"></td></tr>
     <tr><th>{{label_text_color}}</th>
-      <td><input type="text" name="text_color" value="{{cfg_text_color}}" maxlength="6" style="width:6em" class="input">
-        <input type="checkbox" name="text_color_random" value="1"{{#cfg_text_color_random}} checked{{/cfg_text_color_random}} class="input">
+      <td><input type="text" name="text_color" value="{{cfg_text_color}}" maxlength="6" class="input w6" aria-label="{{label_text_color}}">
+        <input type="checkbox" name="text_color_random" value="1"{{#cfg_text_color_random}} checked{{/cfg_text_color_random}} class="input" aria-label="{{label_text_color}}">
         {{label_text_color_random}}</td></tr>
     <tr><th>{{label_lines_color}}</th>
-      <td><input type="text" name="lines_color" value="{{cfg_lines_color}}" maxlength="6" style="width:6em" class="input">
-        <input type="checkbox" name="lines_color_random" value="1"{{#cfg_lines_color_random}} checked{{/cfg_lines_color_random}} class="input">
+      <td><input type="text" name="lines_color" value="{{cfg_lines_color}}" maxlength="6" class="input w6" aria-label="{{label_lines_color}}">
+        <input type="checkbox" name="lines_color_random" value="1"{{#cfg_lines_color_random}} checked{{/cfg_lines_color_random}} class="input" aria-label="{{label_lines_color}}">
         {{label_lines_color_random}}</td></tr>
     <tr><th>{{label_dots_color}}</th>
-      <td><input type="text" name="dots_color" value="{{cfg_dots_color}}" maxlength="6" style="width:6em" class="input">
-        <input type="checkbox" name="dots_color_random" value="1"{{#cfg_dots_color_random}} checked{{/cfg_dots_color_random}} class="input">
+      <td><input type="text" name="dots_color" value="{{cfg_dots_color}}" maxlength="6" class="input w6" aria-label="{{label_dots_color}}">
+        <input type="checkbox" name="dots_color_random" value="1"{{#cfg_dots_color_random}} checked{{/cfg_dots_color_random}} class="input" aria-label="{{label_dots_color}}">
         {{label_dots_color_random}}</td></tr>
 
     <tr><th colspan="2">Noise</th></tr>
     <tr><th>{{label_lines_start_from_border}}</th>
-      <td><input type="checkbox" name="lines_start_from_border" value="1"{{#cfg_lines_start_from_border}} checked{{/cfg_lines_start_from_border}} class="input"></td></tr>
+      <td><input type="checkbox" name="lines_start_from_border" value="1"{{#cfg_lines_start_from_border}} checked{{/cfg_lines_start_from_border}} class="input" aria-label="{{label_lines_start_from_border}}"></td></tr>
     <tr><th>{{label_lines_number}}</th>
-      <td><input type="number" name="lines_number" value="{{cfg_lines_number}}" min="0" class="input"></td></tr>
+      <td><input type="number" name="lines_number" value="{{cfg_lines_number}}" min="0" class="input" aria-label="{{label_lines_number}}"></td></tr>
     <tr><th>{{label_dots_number}}</th>
-      <td><input type="number" name="dots_number" value="{{cfg_dots_number}}" min="0" class="input"></td></tr>
+      <td><input type="number" name="dots_number" value="{{cfg_dots_number}}" min="0" class="input" aria-label="{{label_dots_number}}"></td></tr>
 
     <tr><th colspan="2">Font</th></tr>
     <tr><th>{{label_font_file}}</th>
-      <td><input type="text" name="font_file" value="{{cfg_font_file}}" style="width:30em" class="input"></td></tr>
+      <td><input type="text" name="font_file" value="{{cfg_font_file}}" class="input w30" aria-label="{{label_font_file}}"></td></tr>
     <tr><th>{{label_font_size}}</th>
-      <td><input type="number" name="font_size" value="{{cfg_font_size}}" min="8" class="input"></td></tr>
+      <td><input type="number" name="font_size" value="{{cfg_font_size}}" min="8" class="input" aria-label="{{label_font_size}}"></td></tr>
     <tr><th>{{label_font_min_angle}} / {{label_font_max_angle}}</th>
-      <td><input type="number" name="font_min_angle" value="{{cfg_font_min_angle}}" class="input">
-        / <input type="number" name="font_max_angle" value="{{cfg_font_max_angle}}" class="input"> °</td></tr>
+      <td><input type="number" name="font_min_angle" value="{{cfg_font_min_angle}}" class="input" aria-label="{{label_font_min_angle}} / {{label_font_max_angle}}">
+        / <input type="number" name="font_max_angle" value="{{cfg_font_max_angle}}" class="input" aria-label="{{label_font_min_angle}} / {{label_font_max_angle}}"> °</td></tr>
     <tr><th>{{label_font_min_distance}} / {{label_font_max_distance}}</th>
-      <td><input type="number" name="font_min_distance" value="{{cfg_font_min_distance}}" min="0" class="input">
-        / <input type="number" name="font_max_distance" value="{{cfg_font_max_distance}}" min="0" class="input"> px</td></tr>
+      <td><input type="number" name="font_min_distance" value="{{cfg_font_min_distance}}" min="0" class="input" aria-label="{{label_font_min_distance}} / {{label_font_max_distance}}">
+        / <input type="number" name="font_max_distance" value="{{cfg_font_max_distance}}" min="0" class="input" aria-label="{{label_font_min_distance}} / {{label_font_max_distance}}"> px</td></tr>
     <tr><th>{{label_font_x_border}} / {{label_font_y_border}}</th>
-      <td><input type="number" name="font_x_border" value="{{cfg_font_x_border}}" min="0" class="input">
-        / <input type="number" name="font_y_border" value="{{cfg_font_y_border}}" min="0" class="input"> px</td></tr>
+      <td><input type="number" name="font_x_border" value="{{cfg_font_x_border}}" min="0" class="input" aria-label="{{label_font_x_border}} / {{label_font_y_border}}">
+        / <input type="number" name="font_y_border" value="{{cfg_font_y_border}}" min="0" class="input" aria-label="{{label_font_x_border}} / {{label_font_y_border}}"> px</td></tr>
 
     <tr><th colspan="2">HARD mode</th></tr>
     <tr><th>{{label_trace_line_color}}</th>
-      <td><input type="text" name="trace_line_color" value="{{cfg_trace_line_color}}" maxlength="6" style="width:6em" class="input"></td></tr>
+      <td><input type="text" name="trace_line_color" value="{{cfg_trace_line_color}}" maxlength="6" class="input w6" aria-label="{{label_trace_line_color}}"></td></tr>
     <tr><th>{{label_non_captcha_char_number}}</th>
-      <td><input type="number" name="non_captcha_char_number" value="{{cfg_non_captcha_char_number}}" min="0" class="input"></td></tr>
+      <td><input type="number" name="non_captcha_char_number" value="{{cfg_non_captcha_char_number}}" min="0" class="input" aria-label="{{label_non_captcha_char_number}}"></td></tr>
     <tr><th>{{label_use_border_linear_randomness}}</th>
-      <td><input type="checkbox" name="use_border_linear_randomness" value="1"{{#cfg_use_border_linear_randomness}} checked{{/cfg_use_border_linear_randomness}} class="input"></td></tr>
+      <td><input type="checkbox" name="use_border_linear_randomness" value="1"{{#cfg_use_border_linear_randomness}} checked{{/cfg_use_border_linear_randomness}} class="input" aria-label="{{label_use_border_linear_randomness}}"></td></tr>
     <tr><th>{{label_max_rounds_number}}</th>
-      <td><input type="number" name="max_rounds_number" value="{{cfg_max_rounds_number}}" min="100" class="input"></td></tr>
+      <td><input type="number" name="max_rounds_number" value="{{cfg_max_rounds_number}}" min="100" class="input" aria-label="{{label_max_rounds_number}}"></td></tr>
     <tr><th>{{label_avoid_collisions}}</th>
-      <td><input type="checkbox" name="avoid_collisions" value="1"{{#cfg_avoid_collisions}} checked{{/cfg_avoid_collisions}} class="input"></td></tr>
+      <td><input type="checkbox" name="avoid_collisions" value="1"{{#cfg_avoid_collisions}} checked{{/cfg_avoid_collisions}} class="input" aria-label="{{label_avoid_collisions}}"></td></tr>
 
     <tr><td colspan="2">
       <input type="submit" value="{{btn_save}}" class="input">
@@ -141,7 +141,7 @@
 </form>
 
 {{! Preview button: separate form that submits section=preview without saving }}
-<form method="POST" id="preview-form" style="display:inline">
+<form class="inline" method="POST" id="preview-form">
   <input type="hidden" name="prg_id"  value="{{prg_id}}">
   <input type="hidden" name="_csrf"   value="{{csrf_token}}">
   <input type="hidden" name="section" value="preview">

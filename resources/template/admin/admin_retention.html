@@ -21,15 +21,15 @@
         <td>{{count}}</td>
         <td>
             {{#is_age}}
-            <form method="POST" style="display:inline">
+            <form class="inline" method="POST">
                 <input type="hidden" name="prg_id" value="{{prg_id}}">
                 <input type="hidden" name="_csrf"  value="{{csrf_token}}">
                 <input type="hidden" name="action" value="save_window">
                 <input type="hidden" name="key" value="{{key}}">
-                <input type="text" name="window" value="{{window}}" size="4" class="input">
+                <input type="text" name="window" value="{{window}}" size="4" class="input" aria-label="{{label_window}}">
                 <input type="submit" value="{{btn_save}}" class="input">
             </form>
-            <form method="POST" style="display:inline">
+            <form class="inline" method="POST">
                 <input type="hidden" name="prg_id" value="{{prg_id}}">
                 <input type="hidden" name="_csrf"  value="{{csrf_token}}">
                 <input type="hidden" name="action" value="shred">
@@ -39,7 +39,7 @@
             {{/is_age}}
             {{^is_age}}
             <em>{{expiry_note}}</em>
-            <form method="POST" style="display:inline">
+            <form class="inline" method="POST">
                 <input type="hidden" name="prg_id" value="{{prg_id}}">
                 <input type="hidden" name="_csrf"  value="{{csrf_token}}">
                 <input type="hidden" name="action" value="shred">
@@ -47,7 +47,7 @@
                 <input type="submit" value="{{btn_gc}}" class="input">
             </form>
             {{/is_age}}
-            <form method="POST" style="display:inline">
+            <form class="inline" method="POST">
                 <input type="hidden" name="prg_id" value="{{prg_id}}">
                 <input type="hidden" name="_csrf"  value="{{csrf_token}}">
                 <input type="hidden" name="action" value="shred_all">

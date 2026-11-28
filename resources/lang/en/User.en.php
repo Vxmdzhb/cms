@@ -44,7 +44,7 @@ return [
     'WORDING_SETTINGS.title'      => 'Settings',
     'WORDING_SETTINGS.description'=> 'Manage your account settings.',
 
-    'WORDING_USER_HOME.title'     => 'Home',
+    'WORDING_USER_HOME.title'     => 'Your home',
     'WORDING_USER_HOME.description'=> 'Your personal home page.',
 
     'WORDING_LOGOUT.title'         => 'Logout',

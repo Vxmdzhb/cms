@@ -44,42 +44,41 @@
 <div id="nb{{id}}-content" class="nb-content">
 
     {{#pins}}
-    <fieldset style="margin:10px 0">
+    <fieldset class="my">
         <legend>
             {{^editing}}
-            <strong>Group #{{id}}</strong>
+            <strong>{{group_label}}</strong>
             &mdash;
             {{#alpha}}{{sort_alpha}}{{/alpha}}{{#custom}}{{sort_custom}}{{/custom}},
             {{label_sort}} {{sort_order}}
             &nbsp;
             <a href="{{edit_url}}" class="input">{{btn_edit}}</a>
             &nbsp;
-            <form method="POST" style="display:inline">
+            <form class="inline" method="POST">
                 <input type="hidden" name="prg_id"    value="{{prg_id}}">
                 <input type="hidden" name="_csrf"     value="{{csrf_token}}">
                 <input type="hidden" name="action"    value="delete_pin">
                 <input type="hidden" name="pin_id"    value="{{id}}">
                 <input type="hidden" name="navbar_id" value="{{navbar_id}}">
-                <input type="submit" value="{{btn_delete}} group" class="input"
-                >
+                <input type="submit" value="{{btn_delete_pin}}" class="input">
             </form>
             {{/editing}}
             {{#editing}}
-            <strong>Group #{{id}}</strong>
+            <strong>{{group_label}}</strong>
             &mdash;
-            <form method="POST" style="display:inline">
+            <form class="inline" method="POST">
                 <input type="hidden" name="prg_id"    value="{{prg_id}}">
                 <input type="hidden" name="_csrf"     value="{{csrf_token}}">
                 <input type="hidden" name="action"    value="update_pin">
                 <input type="hidden" name="pin_id"    value="{{id}}">
                 <input type="hidden" name="navbar_id" value="{{navbar_id}}">
-                {{label_sort_mode}}:
+                <label>{{label_sort_mode}}:
                 <select name="sort_mode" class="input">
                     <option value="0"{{#alpha}} selected{{/alpha}}>{{sort_alpha}}</option>
                     <option value="1"{{#custom}} selected{{/custom}}>{{sort_custom}}</option>
-                </select>
-                {{label_sort}}:
-                <input type="number" name="sort_order" class="input" value="{{sort_order}}" style="width:5em">
+                </select></label>
+                <label>{{label_sort}}:
+                <input type="number" name="sort_order" class="input w5" value="{{sort_order}}"></label>
                 <input type="submit" value="{{btn_update}}" class="input">
             </form>
             &nbsp;
@@ -87,7 +86,7 @@
             {{/editing}}
         </legend>
 
-        <div class="table-scroll" tabindex="0" role="region" aria-label="{{table_scroll_label}}">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="{{group_label}}">
         <table>
             <thead><tr>
                 <th>#</th>
@@ -103,20 +102,20 @@
 
             {{#entries}}
             {{^editing}}
-            <tr{{^active}} style="opacity:0.5"{{/active}}>
+            <tr class="dimmed"{{^active}}{{/active}}>
             <td>{{id}}</td>
             <td>{{name}}</td>
-            <td><input type="checkbox" disabled {{#i18n}}checked{{/i18n}}></td>
+            <td><input type="checkbox" disabled {{#i18n}}checked{{/i18n}} aria-label="i18n"></td>
             <td>{{#internal}}{{type_internal}}{{/internal}}{{^internal}}{{type_external}}{{/internal}}</td>
             <td>
                 {{#internal}}page #{{page_id}}{{#page_url_id}} <em>({{page_url_id}})</em>{{/page_url_id}}{{/internal}}
                 {{^internal}}{{url}}{{/internal}}
             </td>
             <td>{{sort_order}}</td>
-            <td><input type="checkbox" disabled {{#active}}checked{{/active}}></td>
+            <td><input type="checkbox" disabled {{#active}}checked{{/active}} aria-label="{{label_active}}"></td>
             <td>
                 <a href="{{edit_url}}" class="input">{{btn_edit}}</a>
-                <form method="POST" style="display:inline">
+                <form class="inline" method="POST">
                     <input type="hidden" name="prg_id"    value="{{prg_id}}">
                     <input type="hidden" name="_csrf"     value="{{csrf_token}}">
                     <input type="hidden" name="action"    value="toggle_entry">
@@ -125,15 +124,14 @@
                     <input type="hidden" name="pin_id"    value="{{pin_id}}">
                     <input type="submit" value="{{btn_toggle}}" class="input">
                 </form>
-                <form method="POST" style="display:inline">
+                <form class="inline" method="POST">
                     <input type="hidden" name="prg_id"    value="{{prg_id}}">
                     <input type="hidden" name="_csrf"     value="{{csrf_token}}">
                     <input type="hidden" name="action"    value="delete_entry">
                     <input type="hidden" name="entry_id"  value="{{id}}">
                     <input type="hidden" name="navbar_id" value="{{navbar_id}}">
                     <input type="hidden" name="pin_id"    value="{{pin_id}}">
-                    <input type="submit" value="{{btn_delete}}" class="input"
-                    >
+                    <input type="submit" value="{{btn_delete}}" class="input">
                 </form>
             </td>
             </tr>
@@ -152,27 +150,27 @@
                     {{id}}
                 </td>
                 <td>
-                    <input form="edit-entry-{{id}}" type="text" name="name" class="input" value="{{name}}"><br>
-                    <label style="font-size:0.85em">
+                    <input form="edit-entry-{{id}}" type="text" name="name" class="input" value="{{name}}" aria-label="{{label_name}}"><br>
+                    <label class="small-text">
                         <input form="edit-entry-{{id}}" type="checkbox" name="i18n" value="1"{{#i18n}} checked{{/i18n}}> {{label_i18n}}
                     </label>
                 </td>
-                <td><input form="edit-entry-{{id}}" type="checkbox" disabled {{#i18n}}checked{{/i18n}}></td>
+                <td><input form="edit-entry-{{id}}" type="checkbox" disabled {{#i18n}}checked{{/i18n}} aria-label="i18n"></td>
                 <td>
-                    <select form="edit-entry-{{id}}" name="type" class="input">
+                    <select form="edit-entry-{{id}}" name="type" class="input" aria-label="{{label_type}}">
                         <option value="external"{{#external}} selected{{/external}}>{{type_external}}</option>
                         <option value="internal"{{#internal}} selected{{/internal}}>{{type_internal}}</option>
                     </select>
                 </td>
                 <td>
-                    <input form="edit-entry-{{id}}" type="text" name="url" class="input" value="{{url}}" placeholder="{{type_external}}"><br>
-                    <select form="edit-entry-{{id}}" name="page_id" class="input">
+                    <input form="edit-entry-{{id}}" type="text" name="url" class="input" value="{{url}}" placeholder="{{type_external}}" aria-label="Target"><br>
+                    <select form="edit-entry-{{id}}" name="page_id" class="input" aria-label="Target">
                         <option value="0">— {{type_internal}} —</option>
                         {{#available_pages}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{url_id}}{{#title}} ({{title}}){{/title}}</option>{{/available_pages}}
                     </select>
                 </td>
-                <td><input form="edit-entry-{{id}}" type="number" name="sort_order" class="input" value="{{sort_order}}" style="width:5em"></td>
-                <td><input form="edit-entry-{{id}}" type="checkbox" name="active" value="1"{{#active}} checked{{/active}}></td>
+                <td><input form="edit-entry-{{id}}" type="number" name="sort_order" class="input w5" value="{{sort_order}}" aria-label="{{label_sort}}"></td>
+                <td><input form="edit-entry-{{id}}" type="checkbox" name="active" value="1"{{#active}} checked{{/active}} aria-label="{{label_active}}"></td>
                 <td>
                     <input form="edit-entry-{{id}}" type="submit" value="{{btn_update}}" class="input">
                     <a href="{{cancel_url}}" class="input">{{btn_cancel}}</a>
@@ -194,27 +192,27 @@
                     <em>new</em>
                 </td>
                 <td>
-                    <input form="add-to-pin-{{id}}" type="text" name="name" class="input" placeholder="{{label_name}}"><br>
-                    <label style="font-size:0.85em">
+                    <input form="add-to-pin-{{id}}" type="text" name="name" class="input" placeholder="{{label_name}}" aria-label="{{label_name}}"><br>
+                    <label class="small-text">
                         <input form="add-to-pin-{{id}}" type="checkbox" name="i18n" value="1"> {{label_i18n}}
                     </label>
                 </td>
                 <td></td>
                 <td>
-                    <select form="add-to-pin-{{id}}" name="type" class="input">
+                    <select form="add-to-pin-{{id}}" name="type" class="input" aria-label="{{label_type}}">
                         <option value="external">{{type_external}}</option>
                         <option value="internal">{{type_internal}}</option>
                     </select>
                 </td>
                 <td>
-                    <input form="add-to-pin-{{id}}" type="text" name="url" class="input" placeholder="{{type_external}}"><br>
-                    <select form="add-to-pin-{{id}}" name="page_id" class="input">
+                    <input form="add-to-pin-{{id}}" type="text" name="url" class="input" placeholder="{{type_external}}" aria-label="Target"><br>
+                    <select form="add-to-pin-{{id}}" name="page_id" class="input" aria-label="Target">
                         <option value="0">— {{type_internal}} —</option>
                         {{#available_pages}}<option value="{{id}}">{{url_id}}{{#title}} ({{title}}){{/title}}</option>{{/available_pages}}
                     </select>
                 </td>
-                <td><input form="add-to-pin-{{id}}" type="number" name="sort_order" class="input" value="0" style="width:5em"></td>
-                <td><input form="add-to-pin-{{id}}" type="checkbox" name="active" value="1" checked></td>
+                <td><input form="add-to-pin-{{id}}" type="number" name="sort_order" class="input w5" value="0" aria-label="{{label_sort}}"></td>
+                <td><input form="add-to-pin-{{id}}" type="checkbox" name="active" value="1" checked aria-label="{{label_active}}"></td>
                 <td><input form="add-to-pin-{{id}}" type="submit" value="{{btn_add_entry}}" class="input"></td>
             </tr>
 
@@ -230,13 +228,13 @@
         <input type="hidden" name="_csrf"     value="{{csrf_token}}">
         <input type="hidden" name="action"    value="add_pin">
         <input type="hidden" name="navbar_id" value="{{id}}">
-        {{label_sort_mode}}:
+        <label>{{label_sort_mode}}:
         <select name="sort_mode" class="input">
             <option value="0">{{sort_alpha}}</option>
             <option value="1">{{sort_custom}}</option>
-        </select>
-        {{label_sort}}:
-        <input type="number" name="sort_order" class="input" value="0" style="width:5em">
+        </select></label>
+        <label>{{label_sort}}:
+        <input type="number" name="sort_order" class="input w5" value="0"></label>
         <input type="submit" value="+ {{btn_add_pin}}" class="input">
     </form>
 

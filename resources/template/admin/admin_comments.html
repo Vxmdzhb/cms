@@ -7,7 +7,7 @@
     {{&sid_input}}
     <p>
         <label>{{label_filter}} page ID:
-            <input type="number" name="page_id" class="input" value="{{filter_page_id}}" style="width:5em">
+            <input type="number" name="page_id" class="input w5" value="{{filter_page_id}}">
         </label>
         <label><input type="checkbox" name="flagged" value="1"{{#filter_flagged}} checked{{/filter_flagged}}> {{label_flagged}} only</label>
         <label>{{label_show_hidden}}:
@@ -39,7 +39,7 @@
 
     {{#comment_list}}
     {{^editing}}
-    <tr{{#hidden}} style="opacity:0.5"{{/hidden}}>
+    <tr class="dimmed"{{#hidden}}{{/hidden}}>
     <td>{{id}}</td>
     <td>{{page_id}}</td>
     <td><code>{{user_id}}</code></td>
@@ -47,11 +47,11 @@
     <td>{{reply_to}}</td>
     <td>{{content}}</td>
     <td>{{created_at}}</td>
-    <td><input type="checkbox" disabled {{#hidden}}checked{{/hidden}}></td>
-    <td><input type="checkbox" disabled {{#flagged}}checked{{/flagged}}></td>
+    <td><input type="checkbox" disabled {{#hidden}}checked{{/hidden}} aria-label="{{label_hidden}}"></td>
+    <td><input type="checkbox" disabled {{#flagged}}checked{{/flagged}} aria-label="{{label_flagged}}"></td>
     <td>
         <a href="{{edit_url_prefix}}{{id}}" class="input">{{btn_edit}}</a>
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
             <input type="hidden" name="prg_id"   value="{{prg_id}}">
             <input type="hidden" name="_csrf"     value="{{csrf_token}}">
             <input type="hidden" name="section"   value="moderation">
@@ -61,7 +61,7 @@
             {{#hidden}}<input type="hidden" name="action" value="unhide">
             <input type="submit" value="{{btn_unhide}}" class="input">{{/hidden}}
         </form>
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
             <input type="hidden" name="prg_id"   value="{{prg_id}}">
             <input type="hidden" name="_csrf"     value="{{csrf_token}}">
             <input type="hidden" name="section"   value="moderation">
@@ -71,7 +71,7 @@
             {{#flagged}}<input type="hidden" name="action" value="unflag">
             <input type="submit" value="{{btn_unflag}}" class="input">{{/flagged}}
         </form>
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
             <input type="hidden" name="prg_id"   value="{{prg_id}}">
             <input type="hidden" name="_csrf"     value="{{csrf_token}}">
             <input type="hidden" name="section"   value="moderation">
@@ -99,15 +99,15 @@
         <td><code>{{user_id}}</code></td>
         <td>
             <small>{{label_name}}</small><br>
-            <input form="comments-update-{{id}}" type="text" name="name" class="input" value="{{name}}"><br>
+            <input form="comments-update-{{id}}" type="text" name="name" class="input" value="{{name}}" aria-label="{{label_name}}"><br>
             <small>{{label_email}}</small><br>
-            <input form="comments-update-{{id}}" type="text" name="email" class="input" value="{{email}}">
+            <input form="comments-update-{{id}}" type="text" name="email" class="input" value="{{email}}" aria-label="{{label_name}}">
         </td>
-        <td><input form="comments-update-{{id}}" type="number" name="reply_to" class="input" value="{{reply_to}}" style="width:5em" min="0" class="input"></td>
-        <td><textarea form="comments-update-{{id}}" name="content" rows="5" class="input" style="width:100%">{{content}}</textarea></td>
+        <td><input form="comments-update-{{id}}" type="number" name="reply_to" class="input w5" value="{{reply_to}}" min="0" class="input" aria-label="{{label_reply_to}}"></td>
+        <td><textarea form="comments-update-{{id}}" name="content" rows="5" class="input wide" aria-label="{{label_content}}">{{content}}</textarea></td>
         <td>{{created_at}}</td>
-        <td><input form="comments-update-{{id}}" type="checkbox" name="hidden"  value="1"{{#hidden}}  checked{{/hidden}}></td>
-        <td><input form="comments-update-{{id}}" type="checkbox" name="flagged" value="1"{{#flagged}} checked{{/flagged}}></td>
+        <td><input form="comments-update-{{id}}" type="checkbox" name="hidden"  value="1"{{#hidden}}  checked{{/hidden}} aria-label="{{label_hidden}}"></td>
+        <td><input form="comments-update-{{id}}" type="checkbox" name="flagged" value="1"{{#flagged}} checked{{/flagged}} aria-label="{{label_flagged}}"></td>
         <td>
             <input form="comments-update-{{id}}" type="submit" value="{{btn_update}}" class="input"><br>
             <a href="{{base_url}}" class="input">{{btn_cancel}}</a>
@@ -133,15 +133,15 @@
     <input type="hidden" name="section" value="general">
     <table>
         <tr><th>{{label_comments_per_page}}</th>
-            <td><input type="number" name="comments_per_page" value="{{cfg_comments_per_page}}" min="1" class="input"></td></tr>
+            <td><input type="number" name="comments_per_page" value="{{cfg_comments_per_page}}" min="1" class="input" aria-label="{{label_comments_per_page}}"></td></tr>
         <tr><th>{{label_allow_replies}}</th>
-            <td><input type="checkbox" name="allow_replies" value="1"{{#cfg_allow_replies}} checked{{/cfg_allow_replies}}></td></tr>
+            <td><input type="checkbox" name="allow_replies" value="1"{{#cfg_allow_replies}} checked{{/cfg_allow_replies}} aria-label="{{label_allow_replies}}"></td></tr>
         <tr><th>{{label_require_email_comment}}</th>
-            <td><input type="checkbox" name="require_email" value="1"{{#cfg_require_email}} checked{{/cfg_require_email}}></td></tr>
+            <td><input type="checkbox" name="require_email" value="1"{{#cfg_require_email}} checked{{/cfg_require_email}} aria-label="{{label_require_email_comment}}"></td></tr>
         <tr><th>{{label_minimum_flood_secs}}</th>
-            <td><input type="number" name="minimum_flood_secs" value="{{cfg_minimum_flood_secs}}" min="0" class="input"></td></tr>
+            <td><input type="number" name="minimum_flood_secs" value="{{cfg_minimum_flood_secs}}" min="0" class="input" aria-label="{{label_minimum_flood_secs}}"></td></tr>
         <tr><th>{{label_antispam_time_secs}}</th>
-            <td><input type="number" name="antispam_time_secs" value="{{cfg_antispam_time_secs}}" min="0" class="input"></td></tr>
+            <td><input type="number" name="antispam_time_secs" value="{{cfg_antispam_time_secs}}" min="0" class="input" aria-label="{{label_antispam_time_secs}}"></td></tr>
         <tr><td colspan="2"><input type="submit" value="{{btn_save}}" class="input"></td></tr>
     </table>
 </form>
@@ -161,10 +161,10 @@
         <tbody>
         {{#antispam_list}}
         <tr>
-            <td><input type="number" name="regex_key[]"     value="{{key}}" min="1" style="width:4em" class="input"></td>
-            <td><input type="text"   name="regex_pattern[]" value="{{regex}}" style="width:24em" class="input"></td>
-            <td style="text-align:center"><input type="checkbox" name="regex_enabled[]" value="1"{{#enabled}} checked{{/enabled}}></td>
-            <td><input type="text" list="lang_keys" name="regex_message[]" value="{{message}}" style="width:18em" class="input"></td>
+            <td><input type="number" name="regex_key[]"     value="{{key}}" min="1" class="input w4" aria-label="{{label_regex_key}}"></td>
+            <td><input type="text"   name="regex_pattern[]" value="{{regex}}" class="input w24" aria-label="{{label_regex_pattern}}"></td>
+            <td class="tc"><input type="checkbox" name="regex_enabled[]" value="1"{{#enabled}} checked{{/enabled}} aria-label="{{label_regex_enabled}}"></td>
+            <td><input type="text" list="lang_keys" name="regex_message[]" value="{{message}}" class="input w18" aria-label="{{label_regex_message}}"></td>
         </tr>
         {{/antispam_list}}
         {{^has_antispam}}

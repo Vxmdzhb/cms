@@ -35,8 +35,8 @@ return [
     'WORDING_ADMIN_BANLIST.description'  => 'Gestisci i ban.',
     'WORDING_ADMIN_NAVBAR.title'         => 'Admin — Navigazione',
     'WORDING_ADMIN_NAVBAR.description'   => 'Modifica le barre di navigazione.',
-    'WORDING_ADMIN_PAGES.title'          => 'Admin — Pagine',
-    'WORDING_ADMIN_PAGES.description'    => 'Gestisci le pagine del sito.',
+    'WORDING_ADMIN_PAGES.title'          => 'Admin — Instradamento',
+    'WORDING_ADMIN_PAGES.description'    => 'Le pagine del sito: indirizzi, controller e menu.',
     'WORDING_ADMIN_NOTES.title'          => 'Admin — Note',
     'WORDING_ADMIN_NOTES.description'    => 'Blocco note personale.',
 
@@ -47,7 +47,7 @@ return [
     'admin.nav.users'         => 'Utenti',
     'admin.nav.banlist'       => 'Banlist',
     'admin.nav.navbar'        => 'Navigazione',
-    'admin.nav.pages'         => 'Pagine',
+    'admin.nav.pages'         => 'Instradamento',
     'admin.nav.notes'         => 'Note',
 
     // ---- Section descriptions -----------------------------------------------
@@ -56,7 +56,7 @@ return [
     'admin.nav.users.desc'    => 'Visualizza e gestisci gli account utente.',
     'admin.nav.banlist.desc'  => 'Banna indirizzi, account, email e nickname della chat, e stabilisci come crescono le pene per le infrazioni ripetute.',
     'admin.nav.navbar.desc'   => 'Gestisci tutte le barre di navigazione.',
-    'admin.nav.pages.desc'    => 'Aggiungi, modifica o elimina pagine.',
+    'admin.nav.pages.desc'    => 'Le pagine del sito: indirizzi, controller e menu.',
     'admin.nav.notes.desc'    => 'Blocco note visibile solo agli amministratori.',
 
     // ---- Home ---------------------------------------------------------------
@@ -304,6 +304,8 @@ return [
 
     'admin.navbar.page_required' => 'Scegli una pagina di destinazione per questo collegamento interno.',
     'admin.navbar.name_required'        => 'Il nome della voce è obbligatorio.',
+    'admin.navbar.group'                => 'Gruppo n. {n}',
+    'admin.navbar.btn_delete_pin'       => 'Elimina gruppo',
 
     'admin.pages.has_children'          => 'Impossibile eliminare: questa pagina ha pagine figlie. Eliminale o riassegnale prima.',
     'admin.pages.invalid_file_name'     => 'Il nome del file deve essere minuscolo, cifre e underscore, iniziando con una lettera.',
@@ -341,6 +343,7 @@ return [
     'admin.themes.cache_desc'       => 'Cancella i template compilati. Usalo se hai modificato i file template e i cambiamenti non appaiono. Normalmente non necessario — il framework controlla i timestamp automaticamente.',
     'admin.themes.btn_clear_cache'  => 'Cancella cache template',
     'admin.themes.cache_cleared'    => 'Cache cancellata — {n} file rimossi.',
+    'admin.themes.choose'           => 'Scegli',
 
 
     // ---- UI modalità eliminazione ----------------------------------
@@ -492,7 +495,7 @@ return [
     'admin.config.field.allow_login_non_verified_users' => 'Consenti accessi non verificati',
     'admin.config.field.require_email_user'       => 'Ogni account riceve una casella di posta',
     'admin.config.field.mailbox_is_username'      => 'La casella è il nome utente (la registrazione non chiede la casella)',
-    'admin.config.field.require_recovery_email'   => 'Richiedi email di recupero',
+    'admin.config.field.require_recovery_email'   => 'Richiedi un indirizzo email di recupero',
     'admin.config.field.require_display_name'     => 'Richiedi nome visualizzato',
     'admin.config.field.require_birth_date'       => 'Richiedi data di nascita',
     'admin.config.field.case_sensitive_usernames' => 'Nomi utente sensibili a maiuscole/minuscole',
@@ -569,6 +572,8 @@ return [
     'admin.config.access.diag_level'              => 'Override livello',
     'admin.config.access.diag_admin_note'         => 'ADMIN vede sempre tutte le diagnostiche. Configura la visibilità per gli altri gruppi qui sotto.',
     'admin.config.access.diag_level_default'      => '— predefinito della classe —',
+    'admin.config.access.prefix_page'             => 'Pagine pubbliche',
+    'admin.config.access.level_for'               => 'Livello di {code}',
 
     // ---- Config — Content section headings ----------------------------------
     'admin.config.content.heading' => 'Configurazione dei contenuti',
@@ -679,5 +684,5 @@ return [
     'admin.lang.cannot_delete'           => 'Questa lingua non può essere eliminata (è la lingua predefinita o quella di riferimento).',
     'admin.lang.delete_failed'           => 'Impossibile eliminare la lingua — controlla il pannello diagnostica.',
     'admin.lang.deleted'                 => 'Lingua "{code}" eliminata.',
-
+    'admin.lang.languages'               => 'Lingue',
 ];

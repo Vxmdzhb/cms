@@ -252,6 +252,11 @@ final class NavbarHandler
             $highlight = false;
         }
 
-        return ['name' => $name, 'url' => $url, 'highlight' => $highlight];
+        // The page behind an internal entry (its file name and url id), for
+        // whoever groups or describes the entries (the admin menu); '' for an
+        // external link.
+        $fileName = (bool) $row['internal'] && is_scalar($row['page_file_name'] ?? null) ? (string) $row['page_file_name'] : '';
+        $pageUrlId = (bool) $row['internal'] && is_scalar($row['url_id'] ?? null) ? (string) $row['url_id'] : '';
+        return ['name' => $name, 'url' => $url, 'highlight' => $highlight, 'file_name' => $fileName, 'url_id' => $pageUrlId];
     }
 }

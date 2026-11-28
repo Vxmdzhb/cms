@@ -165,6 +165,7 @@ final class AdminThemesController extends AbstractController
         $this->ctx->set('admin_themes_heading',         $this->t->t('admin.nav.themes'));
         $this->ctx->set('admin_themes_intro',           $this->t->t('admin.themes.intro'));
         $this->ctx->set('label_theme',                  $this->t->t('admin.themes.label_theme'));
+        $this->ctx->set('label_choose',                 $this->t->t('admin.themes.choose'));
         $this->ctx->set('label_allow_user_override',    $this->t->t('admin.themes.allow_user_override'));
         $this->ctx->set('label_allow_user_override_hint', $this->t->t('admin.themes.allow_user_override_hint'));
         $this->ctx->set('label_author',                 $this->t->t('admin.themes.author'));

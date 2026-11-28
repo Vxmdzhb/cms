@@ -40,7 +40,7 @@ return [
     'WORDING_SETTINGS.title'       => 'Impostazioni',
     'WORDING_SETTINGS.description' => 'Gestisci le impostazioni del tuo account.',
 
-    'WORDING_USER_HOME.title'      => 'Home',
+    'WORDING_USER_HOME.title'      => 'La tua home',
     'WORDING_USER_HOME.description'=> 'La tua pagina personale.',
 
     'WORDING_LOGOUT.title'         => 'Esci',

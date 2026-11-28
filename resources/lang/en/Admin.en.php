@@ -35,8 +35,8 @@ return [
     'WORDING_ADMIN_BANLIST.description'  => 'Manage bans.',
     'WORDING_ADMIN_NAVBAR.title'         => 'Admin — Navbar',
     'WORDING_ADMIN_NAVBAR.description'   => 'Edit the navigation bar.',
-    'WORDING_ADMIN_PAGES.title'          => 'Admin — Pages',
-    'WORDING_ADMIN_PAGES.description'    => 'Manage site pages.',
+    'WORDING_ADMIN_PAGES.title'          => 'Admin — Routing',
+    'WORDING_ADMIN_PAGES.description'    => 'The site\'s pages: their addresses, controllers and menus.',
     'WORDING_ADMIN_NOTES.title'          => 'Admin — Notes',
     'WORDING_ADMIN_NOTES.description'    => 'Personal admin scratchpad.',
 
@@ -63,7 +63,7 @@ return [
     'admin.nav.users'                 => 'Users',
     'admin.nav.banlist'               => 'Banlist',
     'admin.nav.navbar'                => 'Navbar',
-    'admin.nav.pages'                 => 'Pages',
+    'admin.nav.pages'                 => 'Routing',
     'admin.nav.notes'                 => 'Notes',
     'admin.nav.config_system'         => 'System',
     'admin.nav.config_access'         => 'Access',
@@ -79,7 +79,7 @@ return [
     'admin.nav.users.desc'            => 'View and manage user accounts.',
     'admin.nav.banlist.desc'          => 'Ban addresses, accounts, emails and chat nicknames, and set how repeated offences escalate.',
     'admin.nav.navbar.desc'           => 'Manage all navigation bars and groups.',
-    'admin.nav.pages.desc'            => 'Add, edit, or delete site pages.',
+    'admin.nav.pages.desc'            => 'The site\'s pages: their addresses, controllers and menus.',
     'admin.nav.notes.desc'            => 'Personal scratchpad visible only to admins.',
     'admin.nav.config_system.desc'    => 'Routing, session, template, translator and core settings.',
     'admin.nav.config_access.desc'    => 'Permission grants per user group and banlist penalty schedules.',
@@ -224,7 +224,7 @@ return [
     'admin.config.field.allow_login_non_verified_users' => 'Allow unverified logins',
     'admin.config.field.require_email_user'       => 'Every account gets a mailbox',
     'admin.config.field.mailbox_is_username'      => 'Mailbox is the username (sign-up asks for no mailbox)',
-    'admin.config.field.require_recovery_email'   => 'Require recovery email',
+    'admin.config.field.require_recovery_email'   => 'Require a recovery email address',
     'admin.config.field.require_display_name'     => 'Require display name',
     'admin.config.field.require_birth_date'       => 'Require birth date',
     'admin.config.field.case_sensitive_usernames' => 'Case-sensitive usernames',
@@ -305,6 +305,8 @@ return [
     'admin.config.access.diag_level'              => 'Level override',
     'admin.config.access.diag_admin_note'         => 'ADMIN always sees all diagnostics. Configure visibility for other groups below.',
     'admin.config.access.diag_level_default'      => '— class default —',
+    'admin.config.access.prefix_page'             => 'Public pages',
+    'admin.config.access.level_for'               => 'Level of {code}',
 
     // ---- Config — Content section headings ----------------------------------
     'admin.config.content.heading' => 'Content Configuration',
@@ -579,6 +581,8 @@ return [
     // Navbar
     'admin.navbar.page_required' => 'Choose a target page for this internal link.',
     'admin.navbar.name_required'        => 'Entry name is required.',
+    'admin.navbar.group'                => 'Group #{n}',
+    'admin.navbar.btn_delete_pin'       => 'Delete group',
 
     // Pages
     'admin.pages.has_children'          => 'Cannot delete: this page has child pages. Delete or reparent them first.',
@@ -617,6 +621,7 @@ return [
     'admin.themes.cache_desc'       => 'Clear compiled templates from disk. Use this if you edited template files on the server and the changes are not showing up. Normally not needed — the framework checks file timestamps automatically.',
     'admin.themes.btn_clear_cache'  => 'Clear template cache',
     'admin.themes.cache_cleared'    => 'Cache cleared — {n} files removed.',
+    'admin.themes.choose'           => 'Choose',
 
 
     // ---- Deletion mode UI ------------------------------------------
@@ -684,5 +689,5 @@ return [
     'admin.lang.cannot_delete'           => 'That language cannot be deleted (it is the default or the reference language).',
     'admin.lang.delete_failed'           => 'Could not delete the language — check the diagnostics panel.',
     'admin.lang.deleted'                 => 'Language "{code}" deleted.',
-
+    'admin.lang.languages'               => 'Languages',
 ];

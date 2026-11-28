@@ -126,6 +126,7 @@ final class AdminNavbarController extends AbstractController
                 $pin['navbar_id'] = $nb['id'];
                 $nbId  = self::mInt($nb, 'id');
                 $pinId = self::mInt($pin, 'id');
+                $pin['group_label'] = $this->t->t('admin.navbar.group', ['n' => $pinId]);
                 $pin['edit_url']   = $this->urlGen->toPage($resolvedUrlId, ['nb' => $nbId, 'pin' => $pinId]);
                 $pin['cancel_url'] = $this->urlGen->toPage($resolvedUrlId, ['nb' => $nbId]);
                 $pinIsEditing = ($pin['id'] === $activePin && $nb['id'] === $activeNavbar);
@@ -494,6 +495,7 @@ final class AdminNavbarController extends AbstractController
         $this->ctx->set('btn_cancel',      $this->t->t('admin.btn.cancel'));
         $this->ctx->set('btn_toggle',      $this->t->t('admin.btn.toggle'));
         $this->ctx->set('btn_add_pin',     $this->t->t('admin.navbar.btn_add_pin'));
+        $this->ctx->set('btn_delete_pin',  $this->t->t('admin.navbar.btn_delete_pin'));
         $this->ctx->set('btn_add_entry',   $this->t->t('admin.navbar.btn_add_entry'));
     }
 

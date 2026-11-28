@@ -19,16 +19,16 @@
 
     {{#page_list}}
     {{^editing}}
-    <tr{{#hidden}} style="opacity:0.5"{{/hidden}}>
+    <tr class="dimmed"{{#hidden}}{{/hidden}}>
     <td>{{id}}</td>
     <td><code>{{url_id}}</code></td>
     <td>{{file_name}}</td>
     <td>{{title}}</td>
-    <td><input type="checkbox" disabled {{#i18n}}checked{{/i18n}}></td>
-    <td><input type="checkbox" disabled {{#template}}checked{{/template}}></td>
-    <td><input type="checkbox" disabled {{#controller}}checked{{/controller}}></td>
+    <td><input type="checkbox" disabled {{#i18n}}checked{{/i18n}} aria-label="i18n"></td>
+    <td><input type="checkbox" disabled {{#template}}checked{{/template}} aria-label="tpl"></td>
+    <td><input type="checkbox" disabled {{#controller}}checked{{/controller}} aria-label="ctrl"></td>
     <td>
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
             <input type="hidden" name="prg_id"  value="{{prg_id}}">
             <input type="hidden" name="_csrf"   value="{{csrf_token}}">
             <input type="hidden" name="action"  value="toggle_hidden">
@@ -37,7 +37,7 @@
         </form>
     </td>
     <td>
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
             <input type="hidden" name="prg_id"  value="{{prg_id}}">
             <input type="hidden" name="_csrf"   value="{{csrf_token}}">
             <input type="hidden" name="action"  value="toggle_comments">
@@ -46,7 +46,7 @@
         </form>
     </td>
     <td>
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
             <input type="hidden" name="prg_id"  value="{{prg_id}}">
             <input type="hidden" name="_csrf"   value="{{csrf_token}}">
             <input type="hidden" name="action"  value="toggle_api_enabled">
@@ -56,13 +56,12 @@
     </td>
     <td>
         <a href="{{edit_url_prefix}}{{id}}" class="input">{{btn_edit}}</a>
-        <form method="POST" style="display:inline">
+        <form class="inline" method="POST">
             <input type="hidden" name="prg_id"  value="{{prg_id}}">
             <input type="hidden" name="_csrf"   value="{{csrf_token}}">
             <input type="hidden" name="action"  value="delete">
             <input type="hidden" name="page_id" value="{{id}}">
-            <input type="submit" value="{{btn_delete}}" class="input"
-            >
+            <input type="submit" value="{{btn_delete}}" class="input">
         </form>
     </td>
     </tr>
@@ -80,20 +79,20 @@
             {{id}}
         </td>
         <td>
-            <small style="color:#c00">⚠ {{pages_routing_warning}}</small><br>
-            <input form="pages-update-{{id}}" type="text" name="url_id" class="input" value="{{url_id}}">
+            <small class="danger">⚠ {{pages_routing_warning}}</small><br>
+            <input form="pages-update-{{id}}" type="text" name="url_id" class="input" value="{{url_id}}" aria-label="{{label_url_id}}">
         </td>
-        <td><input form="pages-update-{{id}}" type="text" name="file_name" class="input" value="{{file_name}}"></td>
+        <td><input form="pages-update-{{id}}" type="text" name="file_name" class="input" value="{{file_name}}" aria-label="{{label_file_name}}"></td>
         <td>
-            <input form="pages-update-{{id}}" type="text" name="title" class="input" value="{{title}}"><br>
-            <textarea form="pages-update-{{id}}" name="description" rows="2" class="input">{{description}}</textarea>
+            <input form="pages-update-{{id}}" type="text" name="title" class="input" value="{{title}}" aria-label="{{label_title}}"><br>
+            <textarea form="pages-update-{{id}}" name="description" rows="2" class="input" aria-label="{{label_title}}">{{description}}</textarea>
         </td>
-        <td><input form="pages-update-{{id}}" type="checkbox" name="i18n"       value="1"{{#i18n}}       checked{{/i18n}}></td>
-        <td><input form="pages-update-{{id}}" type="checkbox" name="template"   value="1"{{#template}}   checked{{/template}}></td>
-        <td><input form="pages-update-{{id}}" type="checkbox" name="controller" value="1"{{#controller}} checked{{/controller}}></td>
-        <td><input form="pages-update-{{id}}" type="checkbox" name="hidden"     value="1"{{#hidden}}     checked{{/hidden}}></td>
-        <td><input form="pages-update-{{id}}" type="checkbox" name="comments"   value="1"{{#comments}}   checked{{/comments}}></td>
-        <td><input form="pages-update-{{id}}" type="checkbox" name="api_enabled" value="1"{{#api_enabled}} checked{{/api_enabled}}></td>
+        <td><input form="pages-update-{{id}}" type="checkbox" name="i18n"       value="1"{{#i18n}}       checked{{/i18n}} aria-label="i18n"></td>
+        <td><input form="pages-update-{{id}}" type="checkbox" name="template"   value="1"{{#template}}   checked{{/template}} aria-label="tpl"></td>
+        <td><input form="pages-update-{{id}}" type="checkbox" name="controller" value="1"{{#controller}} checked{{/controller}} aria-label="ctrl"></td>
+        <td><input form="pages-update-{{id}}" type="checkbox" name="hidden"     value="1"{{#hidden}}     checked{{/hidden}} aria-label="{{label_hidden}}"></td>
+        <td><input form="pages-update-{{id}}" type="checkbox" name="comments"   value="1"{{#comments}}   checked{{/comments}} aria-label="{{label_comments}}"></td>
+        <td><input form="pages-update-{{id}}" type="checkbox" name="api_enabled" value="1"{{#api_enabled}} checked{{/api_enabled}} aria-label="API"></td>
         <td>
             <input form="pages-update-{{id}}" type="submit" value="{{btn_update}}" class="input"><br>
             <a href="{{base_url}}">{{btn_cancel}}</a>
@@ -113,20 +112,20 @@
             <em>new</em>
         </td>
         <td>
-            <small style="color:#c00">⚠ {{pages_routing_warning}}</small><br>
-            <input form="pages-add" type="text" name="url_id" class="input" required placeholder="WORDING_…">
+            <small class="danger">⚠ {{pages_routing_warning}}</small><br>
+            <input form="pages-add" type="text" name="url_id" class="input" required placeholder="WORDING_…" aria-label="{{label_url_id}}">
         </td>
-        <td><input form="pages-add" type="text" name="file_name" class="input" required placeholder="file_name"></td>
+        <td><input form="pages-add" type="text" name="file_name" class="input" required placeholder="file_name" aria-label="{{label_file_name}}"></td>
         <td>
-            <input form="pages-add" type="text" name="title" class="input" placeholder="{{label_title}}"><br>
-            <textarea form="pages-add" name="description" rows="2" class="input" placeholder="{{label_description}}"></textarea>
+            <input form="pages-add" type="text" name="title" class="input" placeholder="{{label_title}}" aria-label="{{label_title}}"><br>
+            <textarea form="pages-add" name="description" rows="2" class="input" placeholder="{{label_description}}" aria-label="{{label_title}}"></textarea>
         </td>
-        <td><input form="pages-add" type="checkbox" name="i18n"       value="1" checked></td>
-        <td><input form="pages-add" type="checkbox" name="template"   value="1" checked></td>
-        <td><input form="pages-add" type="checkbox" name="controller" value="1" checked></td>
-        <td><input form="pages-add" type="checkbox" name="hidden"     value="1"></td>
-        <td><input form="pages-add" type="checkbox" name="comments"   value="1"></td>
-        <td><input form="pages-add" type="checkbox" name="api_enabled" value="1"></td>
+        <td><input form="pages-add" type="checkbox" name="i18n"       value="1" checked aria-label="i18n"></td>
+        <td><input form="pages-add" type="checkbox" name="template"   value="1" checked aria-label="tpl"></td>
+        <td><input form="pages-add" type="checkbox" name="controller" value="1" checked aria-label="ctrl"></td>
+        <td><input form="pages-add" type="checkbox" name="hidden"     value="1" aria-label="{{label_hidden}}"></td>
+        <td><input form="pages-add" type="checkbox" name="comments"   value="1" aria-label="{{label_comments}}"></td>
+        <td><input form="pages-add" type="checkbox" name="api_enabled" value="1" aria-label="API"></td>
         <td><input form="pages-add" type="submit" value="{{btn_add}}" class="input"></td>
     </tr>
 

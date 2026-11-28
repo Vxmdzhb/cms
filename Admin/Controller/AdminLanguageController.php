@@ -438,6 +438,8 @@ final class AdminLanguageController extends AbstractController
             'lbl_default_badge'   => 'admin.lang.default_badge',
             'lbl_reference'       => 'admin.lang.reference',
             'lbl_manage_langs'    => 'admin.lang.manage_langs',
+            'lbl_domains'         => 'admin.lang.domains',
+            'lbl_lang_tabs'       => 'admin.lang.languages',
             'lbl_delete'          => 'admin.lang.delete',
             'lbl_protected'       => 'admin.lang.protected',
         ] as $ctxKey => $tKey) {

@@ -43,7 +43,7 @@ final class AdminConfigAccessController extends AbstractController
     private const FORM = 'admin_config_access';
 
     /** Core's permission prefixes, in the order their sections come first. */
-    private const CORE_PREFIXES = ['news', 'comment', 'user', 'ban', 'api', 'admin'];
+    private const CORE_PREFIXES = ['page', 'news', 'comment', 'user', 'api', 'admin'];
 
     /**
      * Section order and headings for the grants matrix: core's prefixes first,
@@ -312,7 +312,8 @@ final class AdminConfigAccessController extends AbstractController
                     $groupGrants = (array) ($grants[$group] ?? []);
                     $granted     = in_array($perm->id(), $groupGrants, true);
                     $field       = 'perm_' . $group . '_' . str_replace('.', '__', $perm->id());
-                    $cells[]     = ['group' => $group, 'field' => $field, 'granted' => $granted];
+                    $cells[]     = ['group' => $group, 'field' => $field, 'granted' => $granted,
+                                    'label' => $group . ': ' . $perm->id()];
                 }
                 $rows[] = [
                     'perm_value' => $perm->id(),
@@ -353,6 +354,7 @@ final class AdminConfigAccessController extends AbstractController
                     'group'   => $group,
                     'field'   => 'diag_vis_' . $group . '_' . $this->escapeCode($code),
                     'visible' => in_array($group, $visibleGroups, true),
+                    'label'   => $group . ': ' . $code,
                 ];
             }
             $levelOptions = [];
@@ -368,6 +370,7 @@ final class AdminConfigAccessController extends AbstractController
                 'field_escaped' => $this->escapeCode($code),
                 'cells'         => $cells,
                 'level_field'   => 'diag_level_' . $this->escapeCode($code),
+                'level_label'   => $this->t->t('admin.config.access.level_for', ['code' => $code]),
                 'level_options' => $levelOptions,
                 'has_override'  => $currentLevel !== null,
             ];

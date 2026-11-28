@@ -19,7 +19,7 @@
     <tbody>
     {{#prefix_sections}}
     <tr>
-      <th colspan="10" style="text-align:left;padding-top:8px">
+      <th class="tl pt" colspan="10">
         <strong>{{prefix_label}}</strong>
       </th>
     </tr>
@@ -27,11 +27,11 @@
     <tr>
       <td><code>{{perm_value}}</code></td>
       {{#cells}}
-      <td style="text-align:center">
-        <input type="checkbox" name="{{field}}" value="1"{{#granted}} checked{{/granted}}>
+      <td class="tc">
+        <input type="checkbox" name="{{field}}" value="1"{{#granted}} checked{{/granted}} aria-label="{{label}}">
       </td>
       {{/cells}}
-      <td style="text-align:center">*</td>
+      <td class="tc">*</td>
     </tr>
     {{/rows}}
     {{/prefix_sections}}
@@ -54,7 +54,7 @@
         <input type="submit" value="{{btn_add_group}}" class="input">
       </form>
     </td>
-    <td style="padding-left:2em">
+    <td class="indent">
       <form method="POST">
         <input type="hidden" name="prg_id"  value="{{prg_id}}">
         <input type="hidden" name="_csrf"   value="{{csrf_token}}">
@@ -89,7 +89,7 @@
     <tbody>
     {{#diag_sections}}
     <tr>
-      <th colspan="10" style="text-align:left;padding-top:8px">
+      <th class="tl pt" colspan="10">
         <strong>{{prefix}}</strong>
       </th>
     </tr>
@@ -97,11 +97,11 @@
     <tr>
       <td><code>{{code}}</code></td>
       {{#cells}}
-      <td style="text-align:center">
-        <input type="checkbox" name="{{field}}" value="1"{{#visible}} checked{{/visible}}>
+      <td class="tc">
+        <input type="checkbox" name="{{field}}" value="1"{{#visible}} checked{{/visible}} aria-label="{{label}}">
       </td>
       {{/cells}}
-      <td style="text-align:center">*</td>
+      <td class="tc">*</td>
     </tr>
     {{/rows}}
     {{/diag_sections}}
@@ -126,7 +126,7 @@
     <tbody>
     {{#diag_sections}}
     <tr>
-      <th colspan="2" style="text-align:left;padding-top:8px">
+      <th class="tl pt" colspan="2">
         <strong>{{prefix}}</strong>
       </th>
     </tr>
@@ -134,7 +134,7 @@
     <tr>
       <td><code>{{code}}</code></td>
       <td>
-        <select name="{{level_field}}" class="input">
+        <select name="{{level_field}}" class="input" aria-label="{{level_label}}">
           <option value="">{{label_diag_level_default}}{{#has_override}} (override active){{/has_override}}</option>
           {{#level_options}}
           <option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>
