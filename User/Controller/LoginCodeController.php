@@ -28,9 +28,9 @@ use AstrX\Kernel\AbstractController;
  * the stashed user data — so the account is unreachable until the second factor
  * clears. The pending state expires after 10 minutes. No-JS, PRG + CSRF.
  */
-final class TwofaController extends AbstractController
+final class LoginCodeController extends AbstractController
 {
-    private const FORM = 'twofa';
+    private const FORM = 'login_code';
     private const PENDING_TTL = 600;
 
     public function __construct(
@@ -73,7 +73,7 @@ final class TwofaController extends AbstractController
         // an attacker can't pre-provision a batch of windows to outrun the counter.
         if ($this->userService->isLockedOut($uid)) {
             $this->clearPending();
-            $this->flash->set('error', $this->t->t('twofa.locked'));
+            $this->flash->set('error', $this->t->t('login_code.locked'));
             Response::redirect($this->urlGen->toPage($this->t->t('WORDING_LOGIN')))
                 ->send()->drainTo($this->collector);
             exit;
@@ -91,11 +91,11 @@ final class TwofaController extends AbstractController
             exit;
         }
 
-        $this->ctx->set('twofa_heading', $this->t->t('twofa.heading'));
-        $this->ctx->set('twofa_intro',   $this->t->t('twofa.intro'));
-        $this->ctx->set('label_code',    $this->t->t('twofa.code'));
-        $this->ctx->set('twofa_hint',    $this->t->t('twofa.hint'));
-        $this->ctx->set('btn_verify',    $this->t->t('twofa.verify'));
+        $this->ctx->set('login_code_heading', $this->t->t('login_code.heading'));
+        $this->ctx->set('login_code_intro',   $this->t->t('login_code.intro'));
+        $this->ctx->set('label_code',    $this->t->t('login_code.code'));
+        $this->ctx->set('login_code_hint',    $this->t->t('login_code.hint'));
+        $this->ctx->set('btn_verify',    $this->t->t('login_code.verify'));
         $this->ctx->set('prg_id',        $this->prg->createId($selfUrl));
         $this->ctx->set('csrf_token',    $this->csrf->generate(self::FORM));
 
@@ -108,7 +108,7 @@ final class TwofaController extends AbstractController
         $csrfResult = $this->csrf->verify(self::FORM, self::mStr($posted, '_csrf', ''));
         if (!$csrfResult->isOk()) {
             $csrfResult->drainTo($this->collector);
-            $this->flash->set('error', $this->t->t('twofa.bad_code'));
+            $this->flash->set('error', $this->t->t('login_code.bad_code'));
             return;
         }
 
@@ -117,7 +117,7 @@ final class TwofaController extends AbstractController
         if (!$state->isOk() || !$state->unwrap()['enabled']) {
             $this->clearPending();
             $this->session->forgetSecrets();
-            $this->flash->set('error', $this->t->t('twofa.bad_code'));
+            $this->flash->set('error', $this->t->t('login_code.bad_code'));
             return;
         }
         $info = $state->unwrap();
@@ -166,12 +166,12 @@ final class TwofaController extends AbstractController
             // can't be guessed freely even by someone who has the password.
             if ($this->userService->registerAuthFailure($uid)) {
                 $this->clearPending();
-                $this->flash->set('error', $this->t->t('twofa.locked'));
+                $this->flash->set('error', $this->t->t('login_code.locked'));
                 Response::redirect($this->urlGen->toPage($this->t->t('WORDING_LOGIN')))
                     ->send()->drainTo($this->collector);
                 exit;
             }
-            $this->flash->set('error', $this->t->t('twofa.bad_code'));
+            $this->flash->set('error', $this->t->t('login_code.bad_code'));
             return;
         }
 

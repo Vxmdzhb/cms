@@ -28,9 +28,9 @@ use AstrX\Kernel\AbstractController;
  * current TOTP or recovery code, so a merely-borrowed session can't switch it off.
  * Any logged-in user manages only their own factor. No-JS, PRG + CSRF.
  */
-final class TwofactorController extends AbstractController
+final class TwoFactorController extends AbstractController
 {
-    private const FORM = 'twofactor';
+    private const FORM = 'two_factor';
     private const ISSUER = 'AstrX';
 
     public function __construct(
@@ -74,21 +74,21 @@ final class TwofactorController extends AbstractController
         $enabled = $info['enabled'];
         $setup   = is_string($_SESSION['astrx_2fa_setup'] ?? null) ? (string) $_SESSION['astrx_2fa_setup'] : '';
 
-        $this->ctx->set('tf_heading',      $this->t->t('twofactor.heading'));
-        $this->ctx->set('tf_intro',        $this->t->t('twofactor.intro'));
+        $this->ctx->set('tf_heading',      $this->t->t('two_factor.heading'));
+        $this->ctx->set('tf_intro',        $this->t->t('two_factor.intro'));
         $this->ctx->set('tf_enabled',      $enabled);
-        $this->ctx->set('status_on',       $this->t->t('twofactor.status_on'));
-        $this->ctx->set('status_off',      $this->t->t('twofactor.status_off'));
-        $this->ctx->set('confirm_pw_label', $this->t->t('twofactor.confirm_password'));
-        $this->ctx->set('btn_begin',       $this->t->t('twofactor.begin'));
-        $this->ctx->set('btn_confirm',     $this->t->t('twofactor.confirm'));
-        $this->ctx->set('btn_cancel',      $this->t->t('twofactor.cancel'));
-        $this->ctx->set('btn_disable',     $this->t->t('twofactor.disable'));
-        $this->ctx->set('setup_intro',     $this->t->t('twofactor.setup_intro'));
-        $this->ctx->set('secret_label',    $this->t->t('twofactor.secret_label'));
-        $this->ctx->set('uri_label',       $this->t->t('twofactor.uri_label'));
-        $this->ctx->set('confirm_label',   $this->t->t('twofactor.confirm_label'));
-        $this->ctx->set('disable_label',   $this->t->t('twofactor.disable_label'));
+        $this->ctx->set('status_on',       $this->t->t('two_factor.status_on'));
+        $this->ctx->set('status_off',      $this->t->t('two_factor.status_off'));
+        $this->ctx->set('confirm_pw_label', $this->t->t('two_factor.confirm_password'));
+        $this->ctx->set('btn_begin',       $this->t->t('two_factor.begin'));
+        $this->ctx->set('btn_confirm',     $this->t->t('two_factor.confirm'));
+        $this->ctx->set('btn_cancel',      $this->t->t('two_factor.cancel'));
+        $this->ctx->set('btn_disable',     $this->t->t('two_factor.disable'));
+        $this->ctx->set('setup_intro',     $this->t->t('two_factor.setup_intro'));
+        $this->ctx->set('secret_label',    $this->t->t('two_factor.secret_label'));
+        $this->ctx->set('uri_label',       $this->t->t('two_factor.uri_label'));
+        $this->ctx->set('confirm_label',   $this->t->t('two_factor.confirm_label'));
+        $this->ctx->set('disable_label',   $this->t->t('two_factor.disable_label'));
 
         // In-setup (secret minted, not yet confirmed) takes priority over the
         // "off" state so the user sees the key + confirm form.
@@ -111,8 +111,8 @@ final class TwofactorController extends AbstractController
             }
         }
         $this->ctx->set('show_recovery', $codes !== []);
-        $this->ctx->set('recovery_heading', $this->t->t('twofactor.recovery_heading'));
-        $this->ctx->set('recovery_intro',   $this->t->t('twofactor.recovery_intro'));
+        $this->ctx->set('recovery_heading', $this->t->t('two_factor.recovery_heading'));
+        $this->ctx->set('recovery_intro',   $this->t->t('two_factor.recovery_intro'));
         $this->ctx->set('recovery',         $codes);
         unset($_SESSION['astrx_2fa_recovery_once']);
 
@@ -157,22 +157,22 @@ final class TwofactorController extends AbstractController
                 // session could plant an attacker-controlled second factor and lock
                 // the owner out durably (a password reset does not clear TOTP).
                 if (!$this->userService->verifyPassword($uid, self::mStr($posted, 'password', ''))) {
-                    $this->flash->set('error', $this->t->t('twofactor.wrong_password'));
+                    $this->flash->set('error', $this->t->t('two_factor.wrong_password'));
                     return;
                 }
                 if (!$this->totp->verifyCode($secret, self::mStr($posted, 'code', ''))) {
-                    $this->flash->set('error', $this->t->t('twofactor.bad_code'));
+                    $this->flash->set('error', $this->t->t('two_factor.bad_code'));
                     return;
                 }
                 $rc = $this->totp->generateRecoveryCodes(10);
                 $saved = $this->userService->enableTotp($uid, $secret, $rc['hashes'])->drainTo($this->collector);
                 if (!$saved->isOk() || $saved->unwrap() !== true) {
-                    $this->flash->set('error', $this->t->t('twofactor.bad_code'));
+                    $this->flash->set('error', $this->t->t('two_factor.bad_code'));
                     return;
                 }
                 unset($_SESSION['astrx_2fa_setup']);
                 $_SESSION['astrx_2fa_recovery_once'] = $rc['plain'];
-                $this->flash->set('success', $this->t->t('twofactor.enabled'));
+                $this->flash->set('success', $this->t->t('two_factor.enabled'));
                 return;
 
             case 'disable':
@@ -185,7 +185,7 @@ final class TwofactorController extends AbstractController
                 // code to strip 2FA off the account. A locked account is refused
                 // here too (shown as a bad code, not leaking the lockout state).
                 if ($this->userService->isLockedOut($uid)) {
-                    $this->flash->set('error', $this->t->t('twofactor.bad_code'));
+                    $this->flash->set('error', $this->t->t('two_factor.bad_code'));
                     return;
                 }
                 $code = self::mStr($posted, 'code', '');
@@ -195,16 +195,16 @@ final class TwofactorController extends AbstractController
                 }
                 if (!$ok) {
                     $this->userService->registerAuthFailure($uid);
-                    $this->flash->set('error', $this->t->t('twofactor.bad_code'));
+                    $this->flash->set('error', $this->t->t('two_factor.bad_code'));
                     return;
                 }
                 $this->userService->clearAuthFailure($uid);
                 $saved = $this->userService->disableTotp($uid)->drainTo($this->collector);
                 if (!$saved->isOk() || $saved->unwrap() !== true) {
-                    $this->flash->set('error', $this->t->t('twofactor.bad_code'));
+                    $this->flash->set('error', $this->t->t('two_factor.bad_code'));
                     return;
                 }
-                $this->flash->set('success', $this->t->t('twofactor.disabled'));
+                $this->flash->set('success', $this->t->t('two_factor.disabled'));
                 return;
         }
     }

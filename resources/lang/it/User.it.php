@@ -208,4 +208,39 @@ return [
     'user.settings.api_keys_save_now'       => 'Salva questa chiave ora',
     'user.settings.api_keys_save_warn'      => "È l'unica volta che verrà mostrata. Se la perdi, revoca questa voce e creane una nuova.",
     'user.settings.api_keys_no_permission'  => "Non hai il permesso di creare chiavi API. Chiedi a un amministratore se ti serve l'accesso API.",
+
+    // -------------------------------------------------------------------------
+    // Secondo fattore: il codice chiesto al login (pagina login_code)
+    // -------------------------------------------------------------------------
+    'login_code.heading'  => 'Verifica a due fattori',
+    'login_code.intro'    => 'Inserisci il codice a 6 cifre della tua app di autenticazione per completare l accesso.',
+    'login_code.code'     => 'Codice di autenticazione',
+    'login_code.hint'     => 'Hai perso il dispositivo? Inserisci invece uno dei tuoi codici di recupero monouso.',
+    'login_code.verify'   => 'Verifica',
+    'login_code.bad_code' => 'Codice non valido. Riprova.',
+    'login_code.locked'   => 'Troppi codici errati. Per la tua sicurezza, accedi di nuovo più tardi.',
+
+    // -------------------------------------------------------------------------
+    // Secondo fattore: l'impostazione (pagina two_factor)
+    // -------------------------------------------------------------------------
+    'two_factor.heading'          => 'Autenticazione a due fattori',
+    'two_factor.intro'            => 'Aggiungi un codice monouso a tempo (TOTP) da un app di autenticazione come secondo fattore all accesso.',
+    'two_factor.status_on'        => 'L autenticazione a due fattori è ATTIVA.',
+    'two_factor.status_off'       => 'L autenticazione a due fattori è disattivata.',
+    'two_factor.confirm_password' => 'Conferma con la password del tuo account',
+    'two_factor.wrong_password'   => 'Password errata.',
+    'two_factor.begin'            => 'Configura i due fattori',
+    'two_factor.confirm'          => 'Conferma e attiva',
+    'two_factor.cancel'           => 'Annulla configurazione',
+    'two_factor.disable'          => 'Disattiva i due fattori',
+    'two_factor.setup_intro'      => 'Aggiungi questo segreto alla tua app di autenticazione (Aegis, FreeOTP, Google Authenticator, …), poi inserisci un codice attuale qui sotto per confermare.',
+    'two_factor.secret_label'     => 'Chiave segreta',
+    'two_factor.uri_label'        => 'Oppure importa questo URI otpauth:',
+    'two_factor.confirm_label'    => 'Inserisci un codice per confermare',
+    'two_factor.disable_label'    => 'Inserisci un codice attuale o di recupero per disattivarla',
+    'two_factor.recovery_heading' => 'I tuoi codici di recupero',
+    'two_factor.recovery_intro'   => 'Salvali subito in un posto sicuro — sono mostrati una sola volta. Ogni codice funziona una volta sola se perdi l autenticatore.',
+    'two_factor.enabled'          => 'Autenticazione a due fattori attivata.',
+    'two_factor.disabled'         => 'Autenticazione a due fattori disattivata.',
+    'two_factor.bad_code'         => 'Codice non valido. Riprova.',
 ];

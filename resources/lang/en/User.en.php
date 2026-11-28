@@ -212,4 +212,39 @@ return [
     'user.settings.api_keys_save_now'       => 'Save this key now',
     'user.settings.api_keys_save_warn'      => 'This is the only time it will be shown. If you lose it, revoke this entry and create a new one.',
     'user.settings.api_keys_no_permission'  => 'You do not have permission to create API keys. Ask an administrator if you need API access.',
+
+    // -------------------------------------------------------------------------
+    // Second factor: the code asked at login (login_code page)
+    // -------------------------------------------------------------------------
+    'login_code.heading'  => 'Two-factor verification',
+    'login_code.intro'    => 'Enter the 6-digit code from your authenticator app to finish signing in.',
+    'login_code.code'     => 'Authentication code',
+    'login_code.hint'     => 'Lost your device? Enter one of your one-time recovery codes instead.',
+    'login_code.verify'   => 'Verify',
+    'login_code.bad_code' => 'That code was not valid. Please try again.',
+    'login_code.locked'   => 'Too many incorrect codes. For your security, sign in again later.',
+
+    // -------------------------------------------------------------------------
+    // Second factor: the two-factor setting (two_factor page)
+    // -------------------------------------------------------------------------
+    'two_factor.heading'          => 'Two-factor authentication',
+    'two_factor.intro'            => 'Add a time-based one-time code (TOTP) from an authenticator app as a second factor on login.',
+    'two_factor.status_on'        => 'Two-factor authentication is ON.',
+    'two_factor.status_off'       => 'Two-factor authentication is off.',
+    'two_factor.confirm_password' => 'Confirm with your account password',
+    'two_factor.wrong_password'   => 'That password was incorrect.',
+    'two_factor.begin'            => 'Set up two-factor',
+    'two_factor.confirm'          => 'Confirm and enable',
+    'two_factor.cancel'           => 'Cancel setup',
+    'two_factor.disable'          => 'Turn off two-factor',
+    'two_factor.setup_intro'      => 'Add this secret to your authenticator app (Aegis, FreeOTP, Google Authenticator, …), then enter a current code below to confirm.',
+    'two_factor.secret_label'     => 'Secret key',
+    'two_factor.uri_label'        => 'Or import this otpauth URI:',
+    'two_factor.confirm_label'    => 'Enter a code to confirm',
+    'two_factor.disable_label'    => 'Enter a current or recovery code to turn it off',
+    'two_factor.recovery_heading' => 'Your recovery codes',
+    'two_factor.recovery_intro'   => 'Save these somewhere safe now — they are shown only once. Each code works a single time if you lose your authenticator.',
+    'two_factor.enabled'          => 'Two-factor authentication enabled.',
+    'two_factor.disabled'         => 'Two-factor authentication disabled.',
+    'two_factor.bad_code'         => 'That code was not valid. Please try again.',
 ];
