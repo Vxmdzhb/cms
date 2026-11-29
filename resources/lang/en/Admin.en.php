@@ -260,6 +260,12 @@ return [
 
     // ---- Config — System section headings -----------------------------------
     'admin.config.system.heading'        => 'System Configuration',
+    'admin.config.system.versions.heading' => 'Deployed versions',
+    'admin.config.system.versions.intro' => 'Which code is running here. Nothing is fetched: this shows the commits on this server, not whether newer ones exist. On the server, astrx-status shows the same and the state of each service.',
+    'admin.config.system.versions.site' => 'Site (astrx)',
+    'admin.config.system.versions.packages' => 'Packages (from composer.lock)',
+    'admin.config.system.versions.deployment' => 'Deployment',
+    'admin.config.system.versions.no_deployment' => 'No deployment record at {file}. The NixOS configuration writes one there with the engines\' and the configuration\'s commits.',
     'admin.config.system.prelude'        => 'Bootstrap (Prelude)',
     'admin.config.system.routing'        => 'Routing',
     'admin.config.system.session'        => 'Session',

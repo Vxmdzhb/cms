@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace AstrX\Admin\Controller;
 
+use AstrX\Admin\DeployedVersions;
+
 use AstrX\Admin\AuditLogger;
 use AstrX\Auth\Gate;
 use AstrX\Config\Config;
@@ -793,6 +795,7 @@ final class AdminConfigSystemController extends AbstractController
         $this->ctx->set('csrf_token', $csrfToken);
         $this->ctx->set('prg_id', $prgId);
         $this->setI18n();
+        $this->setVersions();
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -840,6 +843,33 @@ final class AdminConfigSystemController extends AbstractController
         }
 
         return $opts;
+    }
+
+    /** Which code is running: the site, its packages, and the deployment's record. */
+    private function setVersions(): void
+    {
+        $versions = new DeployedVersions($this->paths->root);
+        $site = $versions->site();
+        $short = static fn(string $sha): string => $sha !== '' ? substr($sha, 0, 12) : '—';
+        $this->ctx->set('ver_heading', $this->t->t('admin.config.system.versions.heading'));
+        $this->ctx->set('ver_intro', $this->t->t('admin.config.system.versions.intro'));
+        $this->ctx->set('ver_site_label', $this->t->t('admin.config.system.versions.site'));
+        $this->ctx->set('ver_site_commit', $short($site['commit']));
+        $this->ctx->set('ver_site_commit_full', $site['commit']);
+        $this->ctx->set('ver_packages_label', $this->t->t('admin.config.system.versions.packages'));
+        $this->ctx->set('ver_packages', array_map(static fn(array $p): array => [
+            'name'   => $p['name'],
+            'commit' => $short($p['commit']),
+            'full'   => $p['commit'],
+            'link'   => $p['url'] !== '' ? [['url' => $p['url']]] : [],
+        ], $site['packages']));
+        $this->ctx->set('ver_has_packages', $site['packages'] !== []);
+        $deployment = $versions->deployment();
+        $this->ctx->set('ver_deploy_label', $this->t->t('admin.config.system.versions.deployment'));
+        $this->ctx->set('ver_has_deployment', $deployment !== null);
+        $this->ctx->set('ver_deployment', $deployment ?? []);
+        $this->ctx->set('ver_no_deployment', $this->t->t('admin.config.system.versions.no_deployment',
+            ['file' => $versions->deploymentFile()]));
     }
 
     private function setI18n()

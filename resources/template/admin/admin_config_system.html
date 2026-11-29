@@ -1,5 +1,25 @@
 <h2>{{heading}}</h2>
 
+{{! ── Deployed versions (read-only) ─────────────────────────────────────── }}
+<h3>{{ver_heading}}</h3>
+<p>{{ver_intro}}</p>
+<table class="table">
+  <tr><th>{{ver_site_label}}</th><td><code title="{{ver_site_commit_full}}">{{ver_site_commit}}</code></td></tr>
+  {{#ver_has_deployment}}
+  {{#ver_deployment}}<tr><th>{{label}}</th><td><code>{{value}}</code></td></tr>{{/ver_deployment}}
+  {{/ver_has_deployment}}
+</table>
+{{^ver_has_deployment}}<p><small>{{ver_no_deployment}}</small></p>{{/ver_has_deployment}}
+{{#ver_has_packages}}
+<details>
+  <summary>{{ver_packages_label}}</summary>
+  <table class="table">
+    {{#ver_packages}}<tr><th>{{name}}</th><td><code title="{{full}}">{{commit}}</code>{{#link}} <a href="{{url}}" rel="noopener noreferrer nofollow">&#8599;</a>{{/link}}</td></tr>{{/ver_packages}}
+  </table>
+</details>
+{{/ver_has_packages}}
+<hr>
+
 {{! ── Prelude ──────────────────────────────────────────────────────────── }}
 <h3>{{section_prelude}}</h3>
 <form method="POST">

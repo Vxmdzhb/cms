@@ -535,6 +535,12 @@ return [
 
     // ---- Config — System section headings -----------------------------------
     'admin.config.system.heading'        => 'Configurazione di sistema',
+    'admin.config.system.versions.heading' => 'Versioni installate',
+    'admin.config.system.versions.intro' => 'Quale codice gira qui. Non si scarica nulla: mostra i commit presenti su questo server, non se ne esistono di più recenti. Sul server, astrx-status mostra lo stesso e lo stato di ogni servizio.',
+    'admin.config.system.versions.site' => 'Sito (astrx)',
+    'admin.config.system.versions.packages' => 'Pacchetti (da composer.lock)',
+    'admin.config.system.versions.deployment' => 'Installazione',
+    'admin.config.system.versions.no_deployment' => 'Nessun registro di installazione in {file}. La configurazione NixOS ne scrive uno lì con i commit dei motori e della configurazione.',
     'admin.config.system.prelude'        => 'Bootstrap (Prelude)',
     'admin.config.system.routing'        => 'Routing',
     'admin.config.system.session'        => 'Sessione',
