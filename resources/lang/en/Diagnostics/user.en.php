@@ -59,7 +59,7 @@ return [
     // here?" for anyone who types an address into the public registration form.
     'astrx.user/identifier_unavailable' =>
         fn(DiagnosticInterface $d, Translator $t): string =>
-        'Those details cannot be used. Please choose a different username, email address and recovery email.',
+        'Those details cannot be used. Try another username, or change the other details you entered.',
 
     'astrx.user/password_too_short' =>
         function (DiagnosticInterface $d, Translator $t): string {

@@ -41,7 +41,7 @@ return [
     // account a chiunque provi un indirizzo nel modulo di registrazione.
     'astrx.user/identifier_unavailable' =>
         fn(DiagnosticInterface $d, Translator $t): string =>
-        "Questi dati non possono essere usati. Scegli un nome utente, un indirizzo email e un'email di recupero diversi.",
+        "Questi dati non possono essere usati. Prova un altro nome utente, oppure cambia gli altri dati che hai inserito.",
 
     'astrx.user/password_too_short' =>
         function (DiagnosticInterface $d, Translator $t): string {

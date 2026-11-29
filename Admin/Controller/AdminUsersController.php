@@ -651,6 +651,10 @@ final class AdminUsersController extends AbstractController
             $this->ctx->set('label_token_type',     $this->t->t('admin.users.token_type'));
             $this->ctx->set('label_token_used',     $this->t->t('admin.users.token_used'));
             $this->ctx->set('label_token_expires',  $this->t->t('admin.users.token_expires'));
+            // The token fields are shown, not edited: Save never wrote them.
+            $this->ctx->set('label_token',          $this->t->t('admin.users.token'));
+            $this->ctx->set('label_yes',            $this->t->t('admin.users.yes'));
+            $this->ctx->set('label_no',             $this->t->t('admin.users.no'));
             $this->ctx->set('label_actions',        $this->t->t('admin.field.actions'));
             $this->ctx->set('btn_update',           $this->t->t('admin.btn.update'));
             $this->ctx->set('btn_delete',           $this->t->t('admin.btn.delete'));
