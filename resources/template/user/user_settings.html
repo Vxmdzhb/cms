@@ -97,7 +97,7 @@
   <input type="hidden" name="_csrf"  value="{{&csrf.set_password}}">
   <input type="hidden" name="action" value="set_password">
   <p>{{key_only_set_hint}}</p>
-  <pre class="wrap">python3 zkp_client.py prove --key astrx.key --action login</pre>
+  <pre class="wrap">python3 {{#zkp_has_client}}<a href="{{zkp_client_url}}" download="zkp_client.py">zkp_client.py</a>{{/zkp_has_client}}{{^zkp_has_client}}zkp_client.py{{/zkp_has_client}} prove --key astrx.key --action login</pre>
   <label>{{zkp_challenge_label}}<br><textarea readonly rows="5" cols="64" spellcheck="false">{{key_only_challenge}}</textarea></label><br>
   <label>{{zkp_proof_label}}<br><textarea name="zkp_proof" rows="5" cols="64" maxlength="4096" spellcheck="false" required></textarea></label>
   <p>
