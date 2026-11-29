@@ -5,7 +5,6 @@ namespace AstrX\User\Controller;
 
 use AstrX\Captcha\CaptchaService;
 use AstrX\User\EmailService;
-use AstrX\User\UserRepository;
 use AstrX\Csrf\CsrfHandler;
 use AstrX\Http\Request;
 use AstrX\Http\Response;
@@ -51,7 +50,6 @@ final class RegisterController extends AbstractController
         private readonly Translator            $t,
         private readonly Config                $config,
         private readonly EmailService          $emailService,
-        private readonly UserRepository        $userRepo,
         private readonly InviteService         $inviteService,
         private readonly InviteRepository      $inviteRepo,
         private readonly ZkpService            $zkp,
@@ -188,11 +186,29 @@ final class RegisterController extends AbstractController
             }
         }
 
+        // --- Email verification ---
+        //
+        //   (a) A verification email will be sent: the user gave an address AND
+        //       the admin enabled send_verification_email. The account starts
+        //       unverified and is verified when the link is followed.
+        //   (b) No email will be sent (no address, or verification switched
+        //       off): the account starts verified. Otherwise it would be created
+        //       in a state the user can never leave and, with
+        //       allow_login_non_verified_users=false, never log in from.
+        //
+        // The state goes into the account's first row (see UserRepository::
+        // create). If the EMAIL SEND fails, the account stays created and a
+        // diagnostic says so; the user can ask for another email, or an admin
+        // can resend it or mark them verified.
+        $emailWillBeSent = $email !== ''
+            && $this->userService->sendVerificationEmail();
+
         $registerResult = $this->userService->register(
             $username, $password, $repeat,
             $mailbox !== '' ? $mailbox : null, $email !== '' ? $email : null, $displayName !== '' ? $displayName : null,
             $month, $day, $year,
             $verifiedPublicKey,
+            verified: !$emailWillBeSent,
         );
 
         if (!$registerResult->isOk()) {
@@ -211,24 +227,6 @@ final class RegisterController extends AbstractController
             $this->inviteRepo->attributeTo($inviteCode, $newHexId)->drainTo($this->collector);
         }
 
-        // --- Email verification ---
-        //
-        // Decision tree:
-        //   (a) Email will be sent: user provided an address AND the admin
-        //       enabled send_verification_email. Generate a token, send the
-        //       email, user stays verified=0 until they click the link.
-        //   (b) No email will be sent (either no address provided, or admin
-        //       disabled verification globally): auto-set verified=1. Without
-        //       this, the account would be created in a state where the user
-        //       cannot verify and (if allow_login_non_verified_users=false)
-        //       cannot log in either — a broken stuck state.
-        //
-        // Per the agreed default-B policy: if the EMAIL SEND fails, the user
-        // account stays created and a diagnostic is emitted. The user can
-        // request another verification email later, or an admin can
-        // resend / mark them verified manually.
-        $emailWillBeSent = $email !== ''
-            && $this->userService->sendVerificationEmail();
         $emailSent = false;
 
         if ($emailWillBeSent) {
@@ -250,13 +248,8 @@ final class RegisterController extends AbstractController
                 );
                 $sendResult->drainTo($this->collector);
                 $emailSent = $sendResult->isOk();
-                // Default-B: account remains created regardless of send result.
+                // The account remains created whatever the send result.
             }
-        } else {
-            // No verification path exists for this account — auto-verify so
-            // the user can actually log in.
-            $verifyResult = $this->userRepo->setVerified($newHexId);
-            $verifyResult->drainTo($this->collector);
         }
 
         // Say what happens next. "You can now log in" was shown even when the

@@ -783,6 +783,9 @@ final class UserService
      * passed, so a typo elsewhere in the form doesn't spend the proof. With a key
      * and no password, the account is key-only; with both, it keeps both.
      *
+     * $verified is the account's state from its first row: true when no
+     * verification email will be sent, so there is nothing to wait for.
+     *
      * @param string|\Closure(): Result<string>|null $verifiedPublicKey
      * @return Result<string> Hex user ID on success.
      */
@@ -797,6 +800,7 @@ final class UserService
         ?int    $day,
         ?int    $year,
         string|\Closure|null $verifiedPublicKey = null,
+        bool    $verified = false,
     ): Result {
         if (!$this->allowRegister) {
             return $this->opErr('registration_closed');
@@ -919,6 +923,7 @@ final class UserService
             $this->requireDisplayName ? $displayName : null,
             $birth,
             $verifiedPublicKey,
+            $verified,
         );
 
         if (!$createResult->isOk()) {

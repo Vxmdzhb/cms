@@ -226,7 +226,13 @@ final class UserRepository
     // Writes
     // -------------------------------------------------------------------------
 
-    /** @return Result<bool> */
+    /**
+     * Insert a new account, verified or not, in the one statement: a second
+     * write to verify it could fail after the first and leave an account that
+     * a site requiring verified accounts never lets in.
+     *
+     * @return Result<bool>
+     */
     public function create(
         string  $hexId,
         string  $username,
@@ -236,6 +242,7 @@ final class UserRepository
         ?string $displayName,
         ?string $birth,
         ?string $verifiedPublicKey = null,
+        bool    $verified = false,
     ): Result {
         $ownsTransaction = false;
         try {
@@ -251,7 +258,7 @@ final class UserRepository
                      `display_name`, `type`, `birth`, `verified`, `deleted`)
                  VALUES
                     (UNHEX(:id), :username, :password, :mailbox, :email,
-                     :display_name, 0, :birth, 0, 0)',
+                     :display_name, 0, :birth, :verified, 0)',
             );
             $stmt->execute([
                                ':id'           => $hexId,
@@ -261,6 +268,7 @@ final class UserRepository
                                ':email'        => $email,
                                ':display_name' => $displayName,
                                ':birth'        => $birth,
+                               ':verified'     => $verified ? 1 : 0,
                            ]);
             if ($verifiedPublicKey !== null) {
                 $key = $this->pdo->prepare('INSERT INTO user_zkp_key (user_id, public_key) VALUES (UNHEX(:id), :key)');
