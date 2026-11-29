@@ -28,7 +28,7 @@ use PDOException;
  * `used_by` signed up with it. Followed from user to user, those two columns
  * are the invitation tree (edges(), inviterOf()).
  *
- * @phpstan-type InviteRow array{id:int,code:string,note:string,created_at:string,used_at:?string,status:string,created_by:string,created_by_name:string,used_by:string,used_by_name:string}
+ * @phpstan-type InviteRow array{id:int,code:string,note:string,created_at:string,used_at:?string,expires_at:?string,status:string,created_by:string,created_by_name:string,used_by:string,used_by_name:string}
  * @phpstan-type InviteEdge array{inviter:string,inviter_name:string,invitee:string,invitee_name:string,used_at:string}
  */
 final class InviteRepository
@@ -41,14 +41,18 @@ final class InviteRepository
      *
      * @return Result<bool>
      */
-    public function create(string $code, string $note, ?string $adminHexId): Result
+    public function create(string $code, string $note, ?string $adminHexId, int $expiresInDays = 0): Result
     {
         try {
+            // 0 days: the code never expires.
             $stmt = $this->pdo->prepare(
-                'INSERT INTO `invite` (`code`, `note`, `created_by`) VALUES (:c, :n, UNHEX(:b))'
+                'INSERT INTO `invite` (`code`, `note`, `created_by`, `expires_at`)
+                 VALUES (:c, :n, UNHEX(:b), IF(:d > 0, NOW() + INTERVAL :d2 DAY, NULL))'
             );
             $stmt->bindValue(':c', $code);
             $stmt->bindValue(':n', $note);
+            $stmt->bindValue(':d', max(0, $expiresInDays), PDO::PARAM_INT);
+            $stmt->bindValue(':d2', max(0, $expiresInDays), PDO::PARAM_INT);
             // UNHEX(NULL) = NULL, so a missing/invalid issuer stores a NULL created_by.
             if ($adminHexId !== null && $this->isHex32($adminHexId)) {
                 $stmt->bindValue(':b', $adminHexId);
@@ -96,7 +100,8 @@ final class InviteRepository
     }
 
     /**
-     * Whether $code names an invite that exists and has not been used yet.
+     * Whether $code names an invite that exists, has not been used yet and
+     * has not expired.
      * Read-only: this does NOT spend the code (see claim()).
      *
      * @return Result<bool>
@@ -105,7 +110,8 @@ final class InviteRepository
     {
         try {
             $stmt = $this->pdo->prepare(
-                'SELECT 1 FROM `invite` WHERE `code` = :c AND `used_at` IS NULL LIMIT 1'
+                'SELECT 1 FROM `invite` WHERE `code` = :c AND `used_at` IS NULL
+                    AND (`expires_at` IS NULL OR `expires_at` > NOW()) LIMIT 1'
             );
             $stmt->bindValue(':c', $code);
             $stmt->execute();
@@ -129,7 +135,8 @@ final class InviteRepository
     {
         try {
             $stmt = $this->pdo->prepare(
-                'UPDATE `invite` SET `used_at` = NOW() WHERE `code` = :c AND `used_at` IS NULL'
+                'UPDATE `invite` SET `used_at` = NOW() WHERE `code` = :c AND `used_at` IS NULL
+                    AND (`expires_at` IS NULL OR `expires_at` > NOW())'
             );
             $stmt->bindValue(':c', $code);
             $stmt->execute();
@@ -188,7 +195,8 @@ final class InviteRepository
 
     /** Invites with their issuer's and user's ids and usernames. */
     private const string ROWS =
-        'SELECT i.`id`, i.`code`, i.`note`, i.`created_at`, i.`used_at`,
+        'SELECT i.`id`, i.`code`, i.`note`, i.`created_at`, i.`used_at`, i.`expires_at`,
+                (i.`used_at` IS NULL AND i.`expires_at` IS NOT NULL AND i.`expires_at` <= NOW()) AS expired,
                 LOWER(HEX(i.`created_by`)) AS created_by, cb.`username` AS created_by_name,
                 LOWER(HEX(i.`used_by`))    AS used_by,    ub.`username` AS used_by_name
            FROM `invite` i
@@ -215,8 +223,9 @@ final class InviteRepository
     }
 
     /**
-     * How many invites a user has minted and still has (used or not), and when
-     * the newest was minted (unix seconds, null for none). Run inside
+     * How many invites a user has minted and still has (used, or unused and
+     * not expired: an expired code frees its place), and when the newest was
+     * minted (unix seconds, null for none). Run inside
      * createForUser()'s transaction, after the user's row is locked.
      *
      * @return Result<array{count:int,last:?int}>
@@ -226,7 +235,8 @@ final class InviteRepository
         try {
             $stmt = $this->pdo->prepare(
                 'SELECT COUNT(*) AS n, UNIX_TIMESTAMP(MAX(`created_at`)) AS last
-                   FROM `invite` WHERE `created_by` = UNHEX(:u)'
+                   FROM `invite` WHERE `created_by` = UNHEX(:u)
+                    AND (`used_at` IS NOT NULL OR `expires_at` IS NULL OR `expires_at` > NOW())'
             );
             $stmt->execute([':u' => $userHexId]);
             $row  = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -326,6 +336,109 @@ final class InviteRepository
         return $this->pdo;
     }
 
+    // -------------------------------------------------------------------------
+    // Moderating the tree
+    // -------------------------------------------------------------------------
+
+    /**
+     * The admins' notes on accounts in the tree, by account id.
+     *
+     * @return Result<array<string,string>>
+     */
+    public function branchNotes(): Result
+    {
+        try {
+            $stmt = $this->pdo->query('SELECT LOWER(HEX(`user_id`)) AS u, `note` FROM `invite_branch_note`');
+            $out  = [];
+            /** @var array<string,mixed> $r */
+            foreach (($stmt === false ? [] : $stmt->fetchAll(PDO::FETCH_ASSOC)) as $r) {
+                $out[$this->s($r['u'] ?? null)] = $this->s($r['note'] ?? null);
+            }
+            return Result::ok($out);
+        } catch (PDOException $e) {
+            return Result::err([], $this->diag($e));
+        }
+    }
+
+    /**
+     * Set the note on an account; an empty note removes it.
+     *
+     * @return Result<bool>
+     */
+    public function setBranchNote(string $userHexId, string $note, ?string $adminHexId): Result
+    {
+        if (!$this->isHex32($userHexId)) {
+            return Result::ok(false);
+        }
+        $admin = ($adminHexId !== null && $this->isHex32($adminHexId)) ? $adminHexId : null;
+        try {
+            if ($note === '') {
+                $this->pdo->prepare('DELETE FROM `invite_branch_note` WHERE `user_id` = UNHEX(:u)')
+                    ->execute([':u' => $userHexId]);
+                return Result::ok(true);
+            }
+            $this->pdo->prepare(
+                'INSERT INTO `invite_branch_note` (`user_id`, `note`, `updated_by`)
+                 VALUES (UNHEX(:u), :n, UNHEX(:b))
+                 ON DUPLICATE KEY UPDATE `note` = VALUES(`note`), `updated_by` = VALUES(`updated_by`)'
+            )->execute([':u' => $userHexId, ':n' => $note, ':b' => $admin]);
+            return Result::ok(true);
+        } catch (PDOException $e) {
+            return Result::err(false, $this->diag($e));
+        }
+    }
+
+    /**
+     * Delete every unused code an account holds, so a suspended account's
+     * codes stop working. How many went.
+     *
+     * @return Result<int>
+     */
+    public function revokeUnusedBy(string $userHexId): Result
+    {
+        if (!$this->isHex32($userHexId)) {
+            return Result::ok(0);
+        }
+        try {
+            $stmt = $this->pdo->prepare(
+                'DELETE FROM `invite` WHERE `created_by` = UNHEX(:u) AND `used_at` IS NULL'
+            );
+            $stmt->execute([':u' => $userHexId]);
+            return Result::ok($stmt->rowCount());
+        } catch (PDOException $e) {
+            return Result::err(0, $this->diag($e));
+        }
+    }
+
+    /**
+     * The group (UserGroup value) of each of these accounts that still exists.
+     *
+     * @param list<string> $userHexIds
+     * @return Result<array<string,int>>
+     */
+    public function groupsOf(array $userHexIds): Result
+    {
+        $ids = array_values(array_filter($userHexIds, fn (string $h): bool => $this->isHex32($h)));
+        if ($ids === []) {
+            return Result::ok([]);
+        }
+        try {
+            $marks = implode(',', array_fill(0, count($ids), 'UNHEX(?)'));
+            $stmt  = $this->pdo->prepare(
+                "SELECT LOWER(HEX(`id`)) AS u, `type` FROM `user` WHERE `id` IN ({$marks})"
+            );
+            $stmt->execute($ids);
+            $out = [];
+            /** @var array<string,mixed> $r */
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $out[$this->s($r['u'] ?? null)] = $this->i($r['type'] ?? null);
+            }
+            return Result::ok($out);
+        } catch (PDOException $e) {
+            return Result::err([], $this->diag($e));
+        }
+    }
+
     /**
      * @param array<mixed> $rows
      * @return list<InviteRow>
@@ -339,13 +452,16 @@ final class InviteRepository
             }
             $usedAt = (isset($r['used_at']) && is_scalar($r['used_at'])) ? (string) $r['used_at'] : null;
             $used   = $usedAt !== null && $usedAt !== '';
+            $expiresAt = (isset($r['expires_at']) && is_scalar($r['expires_at']) && $r['expires_at'] !== '') ? (string) $r['expires_at'] : null;
+            $expired = !$used && $this->i($r['expired'] ?? null) === 1;
             $out[]  = [
                 'id'              => $this->i($r['id'] ?? null),
                 'code'            => $this->s($r['code'] ?? null),
                 'note'            => $this->s($r['note'] ?? null),
                 'created_at'      => $this->s($r['created_at'] ?? null),
                 'used_at'         => $used ? $usedAt : null,
-                'status'          => $used ? 'used' : 'available',
+                'expires_at'      => $expiresAt,
+                'status'          => $used ? 'used' : ($expired ? 'expired' : 'available'),
                 'created_by'      => $this->s($r['created_by'] ?? null),
                 'created_by_name' => $this->s($r['created_by_name'] ?? null),
                 'used_by'         => $this->s($r['used_by'] ?? null),

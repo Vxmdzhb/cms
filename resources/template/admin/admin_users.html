@@ -110,6 +110,21 @@
                 <small>{{label_token_used}}:</small> {{#token_used}}{{label_yes}}{{/token_used}}{{^token_used}}{{label_no}}{{/token_used}}<br>
                 <small>{{label_token_expires}}:</small> {{token_expires_at}}
             </fieldset>
+            <fieldset class="mt-s small-text">
+                <legend>{{label_trust}}: {{trust_now}}</legend>
+                <form method="POST" class="inline">
+                    <input type="hidden" name="prg_id"   value="{{prg_id}}">
+                    <input type="hidden" name="_csrf"     value="{{csrf_token}}">
+                    <input type="hidden" name="section"   value="manage">
+                    <input type="hidden" name="action"    value="trust">
+                    <input type="hidden" name="user_id"   value="{{id}}">
+                    <select name="trust_override" class="input" aria-label="{{label_trust}}">
+                        {{#trust_options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/trust_options}}
+                    </select>
+                    <input type="submit" value="{{btn_trust_save}}" class="input">
+                </form><br>
+                <small>{{label_trust_hint}}</small>
+            </fieldset>
             <p>
                 <input form="users-update-{{id}}" type="submit" value="{{btn_update}}" class="input">
                 <a href="{{base_url}}" class="input">{{btn_cancel}}</a>

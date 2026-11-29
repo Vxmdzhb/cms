@@ -15,6 +15,14 @@ return [
         fn(DiagnosticInterface $d, Translator $t): string =>
         'You are not permitted to post comments.',
 
+    'astrx.comment/links_need_trust' =>
+        fn(DiagnosticInterface $d, Translator $t): string =>
+        'New accounts and guests cannot post links yet.',
+
+    'astrx.comment/new_account_rate' =>
+        fn(DiagnosticInterface $d, Translator $t): string =>
+        'New accounts can post only a few comments an hour.',
+
     'astrx.comment/flood' =>
         fn(DiagnosticInterface $d, Translator $t): string =>
         'You are posting too quickly. Please wait a moment.',

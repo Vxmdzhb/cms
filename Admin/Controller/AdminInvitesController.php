@@ -17,6 +17,9 @@ use AstrX\Routing\UrlGenerator;
 use AstrX\Session\FlashBag;
 use AstrX\Session\PrgHandler;
 use AstrX\Template\TemplateVars;
+use AstrX\User\Ban\BanlistRepository;
+use AstrX\User\Community\TrustService;
+use AstrX\User\UserGroup;
 use AstrX\User\UserRepository;
 use AstrX\User\UserSession;
 use AstrX\Kernel\AbstractController;
@@ -37,6 +40,14 @@ use AstrX\Admin\AdminPermission;
  * whom. The tree opens at the accounts nobody invited, a few levels deep; a
  * name opens the tree at that account, with the chain of inviters above it
  * (?who=<id>), and the search box finds an account by username.
+ *
+ * Opened at an account, the tree can be moderated: a note on the account
+ * (shown beside it wherever the tree shows it, and above its branch), and a
+ * ban of the account, of it and the accounts it invited, or of its whole
+ * branch, in one step. A ban here is a permanent site-wide account ban, as
+ * Admin → Banlist makes them; the banned accounts' unused codes are deleted
+ * and their sessions ended. Admins, moderators and your own account are
+ * skipped. Banning needs ADMIN_BAN_CREATE as well.
  *
  * @phpstan-import-type TreeNode from InviteService
  */
@@ -69,6 +80,8 @@ final class AdminInvitesController extends AbstractController
         private readonly ConfigWriter           $writer,
         private readonly AuditLogger            $audit,
         private readonly UserRepository         $users,
+        private readonly BanlistRepository      $bans,
+        private readonly TrustService           $trust,
     ) {
         parent::__construct($collector);
     }
@@ -112,6 +125,8 @@ final class AdminInvitesController extends AbstractController
             'create'   => $this->create($posted),
             'revoke'   => $this->revoke($posted),
             'settings' => $this->saveSettings($posted),
+            'note'     => $this->saveNote($posted),
+            'ban'      => $this->banBranch($posted),
             default    => '',
         };
     }
@@ -169,7 +184,10 @@ final class AdminInvitesController extends AbstractController
         $age      = $num('user_invite_min_age_days', 3650);
         $limit    = $num('user_invite_limit', 10000);
         $cooldown = $num('user_invite_cooldown_hours', 87600);
-        if ($age === null || $limit === null || $cooldown === null) {
+        $expiry   = $num('invite_expiry_days', 3650);
+        $uExpiry  = $num('user_invite_expiry_days', 3650);
+        $minTrust = $num('user_invite_min_trust', TrustService::REGULAR);
+        if ($age === null || $limit === null || $cooldown === null || $expiry === null || $uExpiry === null || $minTrust === null) {
             $this->flash->set('error', $this->t->t('invite.settings.bad_number'));
             return '';
         }
@@ -179,6 +197,10 @@ final class AdminInvitesController extends AbstractController
             'user_invite_min_age_days'   => $age,
             'user_invite_limit'          => $limit,
             'user_invite_cooldown_hours' => $cooldown,
+            'optional_invite'            => self::mBool($posted, 'optional_invite'),
+            'invite_expiry_days'         => $expiry,
+            'user_invite_expiry_days'    => $uExpiry,
+            'user_invite_min_trust'      => $minTrust,
         ]])->drainTo($this->collector);
         if (!$saved->isOk()) {
             $this->flash->set('error', $this->t->t('invite.settings.save_failed'));
@@ -187,6 +209,92 @@ final class AdminInvitesController extends AbstractController
         $this->flash->set('success', $this->t->t('invite.settings.saved'));
         $this->audit->log('config.save', 'User.config.php / Invite')->drainTo($this->collector);
         return '';
+    }
+
+    /**
+     * Set or clear the note on an account in the tree.
+     *
+     * @param array<string,mixed> $posted
+     */
+    private function saveNote(array $posted): string
+    {
+        $who = strtolower(self::mStr($posted, 'who', ''));
+        if (strlen($who) !== 32 || !ctype_xdigit($who)) {
+            return '';
+        }
+        $admin = $this->session->userId();
+        $saved = $this->service->setBranchNote($who, self::mStr($posted, 'note', ''), $admin !== '' ? $admin : null)
+            ->drainTo($this->collector);
+        if ($saved->isOk() && $saved->unwrap()) {
+            $this->flash->set('success', $this->t->t('invite.tree.note_saved'));
+            $this->audit->log('invite.branch_note', $who, mb_substr(trim(self::mStr($posted, 'note', '')), 0, 200))
+                ->drainTo($this->collector);
+        } else {
+            $this->flash->set('error', $this->t->t('invite.tree.note_failed'));
+        }
+        return '?who=' . $who;
+    }
+
+    /**
+     * Ban an account, it and the accounts it invited, or its whole branch.
+     *
+     * @param array<string,mixed> $posted
+     */
+    private function banBranch(array $posted): string
+    {
+        $who   = strtolower(self::mStr($posted, 'who', ''));
+        $scope = self::mStr($posted, 'scope', 'self');
+        if (strlen($who) !== 32 || !ctype_xdigit($who) || !in_array($scope, ['self', 'direct', 'branch'], true)) {
+            return '';
+        }
+        $back = '?who=' . $who;
+        if ($this->gate->cannot(AdminPermission::BAN_CREATE)) {
+            $this->flash->set('error', $this->t->t('admin.forbidden'));
+            return $back;
+        }
+        if (!self::mBool($posted, 'confirm')) {
+            $this->flash->set('error', $this->t->t('invite.tree.ban_unconfirmed'));
+            return $back;
+        }
+        $reason = trim(self::mStr($posted, 'reason', ''));
+        if ($reason === '') {
+            $reason = $this->t->t('invite.tree.ban_default_reason');
+        }
+
+        $tree  = $this->service->tree()->drainTo($this->collector);
+        $nodes = $tree->isOk() ? $tree->unwrap()['nodes'] : [];
+        $reach = isset($nodes[$who]) ? InviteService::reachOf($nodes, $who, $scope) : [$who];
+        $groups = $this->service->groupsOf($reach)->drainTo($this->collector);
+        if (!$groups->isOk()) {
+            $this->flash->set('error', $this->t->t('invite.tree.ban_failed'));
+            return $back;
+        }
+        $me     = $this->session->userId();
+        $banned = 0;
+        $skipped = 0;
+        foreach ($reach as $id) {
+            $group = $groups->unwrap()[$id] ?? null;
+            if ($group === null) {
+                continue;  // deleted since
+            }
+            if ($id === $me || $group === UserGroup::ADMIN->value || $group === UserGroup::MOD->value) {
+                $skipped++;
+                continue;
+            }
+            $ban = $this->bans->banUser($id, $reason, BanlistRepository::ROUTE_PERMANENT)->drainTo($this->collector);
+            if (!$ban->isOk()) {
+                continue;
+            }
+            $banned++;
+            $this->service->revokeUnusedBy($id)->drainTo($this->collector);
+            $this->users->bumpSessionEpoch($id)->drainTo($this->collector);
+        }
+        $this->audit->log('invite.ban_' . $scope, $who, "{$banned} banned, {$skipped} skipped: {$reason}")
+            ->drainTo($this->collector);
+        $this->flash->set($banned > 0 ? 'success' : 'error', $this->t->t('invite.tree.banned', [
+            'count' => $banned, 'skipped' => $skipped,
+        ]));
+        return $back;
     }
 
     /**
@@ -218,13 +326,15 @@ final class AdminInvitesController extends AbstractController
             $who  = '';
         }
 
+        $notesR = $this->service->branchNotes()->drainTo($this->collector);
+        $notes  = $notesR->isOk() ? $notesR->unwrap() : [];
         $link = fn (string $id): string => $this->urlGen->toPage($slug, ['who' => $id]);
         $name = fn (string $id): string => ($nodes[$id]['name'] ?? '') !== '' ? $nodes[$id]['name'] : $this->t->t('invite.deleted_account');
 
         $chain = [];
         if ($who !== '') {
             foreach (InviteService::chainOf($nodes, $who) as $id) {
-                $chain[] = ['name' => $name($id), 'url' => $link($id), 'current' => $id === $who];
+                $chain[] = ['name' => $name($id), 'url' => $link($id), 'current' => $id === $who, 'note' => $notes[$id] ?? ''];
             }
         }
 
@@ -232,7 +342,25 @@ final class AdminInvitesController extends AbstractController
         $starts = $who !== '' ? [$who] : $data['roots'];
         $count = count($starts);
         foreach ($starts as $i => $id) {
-            $this->treeRows($nodes, $id, '', $i === $count - 1, 0, $rows, $link, $name);
+            $this->treeRows($nodes, $id, '', $i === $count - 1, 0, $rows, $link, $name, $notes);
+        }
+
+        // The account the tree is opened at: its note, its trust level, and
+        // what a ban of each scope would reach.
+        if ($who !== '') {
+            $this->t->load('User');
+            $level = $this->trust->levelOf($who);
+            $this->ctx->set('who_id',         $who);
+            $this->ctx->set('who_name',       $name($who));
+            $this->ctx->set('who_note',       $notes[$who] ?? '');
+            $this->ctx->set('who_trust',      $this->t->t(TrustService::NAME_KEYS[$level]));
+            $ban = $this->bans->activeBanFor('user', $who)->drainTo($this->collector);
+            $this->ctx->set('who_banned',     $ban->isOk() && $ban->unwrap() !== null);
+            $this->ctx->set('ban_direct_text', $this->t->t('invite.tree.ban_direct',
+                ['count' => count(InviteService::reachOf($nodes, $who, 'direct')) - 1]));
+            $this->ctx->set('ban_branch_text', $this->t->t('invite.tree.ban_branch',
+                ['count' => count(InviteService::reachOf($nodes, $who, 'branch')) - 1]));
+            $this->ctx->set('can_ban',        $this->gate->can(AdminPermission::BAN_CREATE));
         }
 
         $this->ctx->set('tree_rows',     $rows);
@@ -255,10 +383,11 @@ final class AdminInvitesController extends AbstractController
      * @param list<array<string,mixed>>    $rows
      * @param \Closure(string): string     $link
      * @param \Closure(string): string     $name
+     * @param array<string,string>         $notes
      */
     private function treeRows(
         array $nodes, string $id, string $indent, bool $last, int $depth,
-        array &$rows, \Closure $link, \Closure $name,
+        array &$rows, \Closure $link, \Closure $name, array $notes,
     ): void {
         if (count($rows) >= self::TREE_ROWS) {
             return;
@@ -276,6 +405,7 @@ final class AdminInvitesController extends AbstractController
             'count'   => count($children),
             'invited' => $children !== [],
             'more'    => $hidden,
+            'note'    => $notes[$id] ?? '',
         ];
         if ($hidden) {
             return;
@@ -283,7 +413,7 @@ final class AdminInvitesController extends AbstractController
         $next  = $depth === 0 ? '' : $indent . ($last ? "\u{a0}\u{a0}\u{a0}" : "│\u{a0}\u{a0}");
         $n     = count($children);
         foreach ($children as $i => $child) {
-            $this->treeRows($nodes, $child, $next, $i === $n - 1, $depth + 1, $rows, $link, $name);
+            $this->treeRows($nodes, $child, $next, $i === $n - 1, $depth + 1, $rows, $link, $name, $notes);
         }
     }
 
@@ -292,9 +422,12 @@ final class AdminInvitesController extends AbstractController
         $r    = $this->service->list()->drainTo($this->collector);
         $rows = $r->isOk() ? $r->unwrap() : [];
         $list = [];
+        $register = $this->t->t('WORDING_REGISTER');
         foreach ($rows as $row) {
             $used   = $row['status'] === 'used';
             $list[] = [
+                'expires_at'   => $row['expires_at'] ?? '',
+                'link'         => $row['status'] === 'available' ? $this->urlGen->toPage($register, ['invite' => $row['code']]) : '',
                 'id'           => $row['id'],
                 'code'         => $row['code'],
                 'note'         => $row['note'],
@@ -305,9 +438,7 @@ final class AdminInvitesController extends AbstractController
                 'created_by_url' => $row['created_by'] !== '' ? $this->urlGen->toPage($this->slug(), ['who' => $row['created_by']]) : '',
                 'used_by'      => $used ? ($row['used_by_name'] !== '' ? $row['used_by_name'] : $this->t->t('invite.deleted_account')) : '',
                 'used_by_url'  => $row['used_by'] !== '' ? $this->urlGen->toPage($this->slug(), ['who' => $row['used_by']]) : '',
-                'status_label' => $used
-                    ? $this->t->t('invite.status.used')
-                    : $this->t->t('invite.status.available'),
+                'status_label' => $this->t->t('invite.status.' . $row['status']),
             ];
         }
         $this->ctx->set('invites',     $list);
@@ -321,6 +452,16 @@ final class AdminInvitesController extends AbstractController
         $this->ctx->set('cfg_min_age_days',     $policy['min_age_days']);
         $this->ctx->set('cfg_limit',            $policy['limit']);
         $this->ctx->set('cfg_cooldown_hours',   $policy['cooldown_hours']);
+        $this->ctx->set('cfg_optional_invite',  $this->service->optionalInviteSetting());
+        $this->ctx->set('cfg_expiry_days',      $this->service->expiryDays(false));
+        $this->ctx->set('cfg_user_expiry_days', $this->service->expiryDays(true));
+        $this->ctx->set('cfg_min_trust',        $policy['min_trust']);
+        $this->t->load('User');
+        $levels = [];
+        foreach (TrustService::NAME_KEYS as $lv => $key) {
+            $levels[] = ['value' => $lv, 'label' => $lv . ' · ' . $this->t->t($key), 'selected' => $lv === $policy['min_trust']];
+        }
+        $this->ctx->set('trust_levels', $levels);
 
         $this->buildTree($selfUrl, $this->slug());
 
@@ -377,6 +518,28 @@ final class AdminInvitesController extends AbstractController
             'lbl_tree_empty'    => 'invite.tree.empty',
             'lbl_tree_more'     => 'invite.tree.more',
             'lbl_tree_truncated'=> 'invite.tree.truncated',
+            'lbl_optional'      => 'invite.settings.optional_invite',
+            'lbl_expiry'        => 'invite.settings.expiry_days',
+            'lbl_user_expiry'   => 'invite.settings.user_expiry_days',
+            'lbl_expiry_hint'   => 'invite.settings.expiry_hint',
+            'lbl_min_trust'     => 'invite.settings.min_trust',
+            'lbl_min_trust_hint'=> 'invite.settings.min_trust_hint',
+            'lbl_expires'       => 'invite.admin.expires',
+            'lbl_never'         => 'invite.admin.never',
+            'lbl_link'          => 'invite.admin.link',
+            'lbl_moderate'      => 'invite.tree.moderate',
+            'lbl_trust'         => 'invite.tree.trust',
+            'lbl_banned'        => 'invite.tree.is_banned',
+            'lbl_note_label'    => 'invite.tree.note',
+            'lbl_note_save'     => 'invite.tree.note_save',
+            'lbl_note_hint2'    => 'invite.tree.note_hint',
+            'lbl_ban'           => 'invite.tree.ban',
+            'lbl_ban_scope'     => 'invite.tree.ban_scope',
+            'lbl_ban_self'      => 'invite.tree.ban_self',
+            'lbl_ban_reason'    => 'invite.tree.ban_reason',
+            'lbl_ban_confirm'   => 'invite.tree.ban_confirm',
+            'lbl_ban_go'        => 'invite.tree.ban_go',
+            'lbl_ban_hint'      => 'invite.tree.ban_hint',
         ] as $ctxKey => $tKey) {
             $this->ctx->set($ctxKey, $this->t->t($tKey));
         }

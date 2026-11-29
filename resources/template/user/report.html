@@ -1,0 +1,29 @@
+<h2>{{lbl_heading}}</h2>
+{{^has_target}}
+<p><em>{{lbl_nothing}}</em></p>
+{{#back_url}}<p><a href="{{back_url}}">{{lbl_back}}</a></p>{{/back_url}}
+{{/has_target}}
+{{#has_target}}
+<p>{{lbl_intro}}</p>
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="type"  value="{{f_type}}">
+  <input type="hidden" name="id"    value="{{f_id}}">
+  <input type="hidden" name="back"  value="{{f_back}}">
+  <input type="hidden" name="title" value="{{f_title}}">
+  <p><strong>{{lbl_target}}</strong> {{target_kind}}</p>
+  <blockquote class="report-excerpt">{{target_excerpt}}{{#target_url}}<br><small class="break-all">{{target_url}}</small>{{/target_url}}</blockquote>
+  <fieldset>
+    <legend>{{lbl_reason}}</legend>
+    {{#reasons}}<label><input type="radio" name="reason" value="{{value}}"{{#checked}} checked{{/checked}}> {{label}}</label><br>
+    {{/reasons}}
+  </fieldset>
+  <p><label for="report_note">{{lbl_note}}</label><br>
+     <textarea name="note" id="report_note" rows="3" cols="60" maxlength="500" class="input" aria-describedby="report_note_hint"></textarea><br>
+     <small id="report_note_hint">{{lbl_note_hint}}</small></p>
+  <p><button type="submit" class="input">{{lbl_send}}</button>
+     {{#back_url}}<a href="{{back_url}}">{{lbl_back}}</a>{{/back_url}}</p>
+</form>
+{{/has_target}}

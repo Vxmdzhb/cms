@@ -18,6 +18,7 @@
 {{/can_invite}}
 
 <h3>{{lbl_existing}}</h3>
+<p><small>{{lbl_link_hint}}</small></p>
 {{^has_invites}}<p><em>{{lbl_none}}</em></p>{{/has_invites}}
 {{#has_invites}}
 <div class="table-scroll" tabindex="0" role="region" aria-label="{{lbl_existing}}">
@@ -27,15 +28,17 @@
     <th class="tl">{{lbl_note}}</th>
     <th class="tl">{{lbl_status}}</th>
     <th class="tl">{{lbl_created}}</th>
+    <th class="tl">{{lbl_expires}}</th>
     <th></th>
   </tr></thead>
   <tbody>
   {{#invites}}
   <tr>
-    <td><code class="break-all">{{code}}</code></td>
+    <td><code class="break-all">{{code}}</code>{{#link}}<br><small><a href="{{link}}" rel="nofollow">{{lbl_link}}</a></small>{{/link}}</td>
     <td>{{note}}</td>
     <td>{{status}}</td>
     <td>{{created_at}}</td>
+    <td>{{#expires_at}}{{expires_at}}{{/expires_at}}{{^expires_at}}{{lbl_never}}{{/expires_at}}</td>
     <td>
       {{^is_used}}
       <form class="inline" method="POST" action="{{form_action}}">

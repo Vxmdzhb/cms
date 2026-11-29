@@ -23,6 +23,11 @@ use AstrX\Result\Result;
  *   user_invite_min_age_days    how old an account must be first (0 = at once)
  *   user_invite_limit           codes a member may hold, used or not (0 = no limit)
  *   user_invite_cooldown_hours  time between two codes of one member (0 = none)
+ *   optional_invite             open sign-up still takes a code, to record who
+ *                               invited whom (default on)
+ *   invite_expiry_days          days an admin's code stays valid (0 = forever)
+ *   user_invite_expiry_days     days a member's code stays valid (0 = forever)
+ *   user_invite_min_trust       trust level a member needs to invite (0 = any)
  *
  * A member's revoked (unused) code no longer counts, so revoking frees its slot;
  * the cooldown counts from the newest code the member still has.
@@ -32,7 +37,7 @@ use AstrX\Result\Result;
  *
  * @phpstan-import-type InviteRow from InviteRepository
  * @phpstan-import-type InviteEdge from InviteRepository
- * @phpstan-type Policy array{enabled:bool,min_age_days:int,limit:int,cooldown_hours:int}
+ * @phpstan-type Policy array{enabled:bool,min_age_days:int,limit:int,cooldown_hours:int,min_trust:int}
  * @phpstan-type Standing array{allowed:bool,reason:string,count:int,remaining:?int,available_at:?int}
  * @phpstan-type TreeNode array{id:string,name:string,children:list<string>}
  */
@@ -59,7 +64,7 @@ final class InviteService
         $codes = [];
         for ($i = 0; $i < $n; $i++) {
             $code = bin2hex(random_bytes(16));
-            $r    = $this->repo->create($code, $note, $adminHexId);
+            $r    = $this->repo->create($code, $note, $adminHexId, $this->expiryDays(false));
             if (!$r->isOk()) {
                 return Result::err($codes, $r->diagnostics());
             }
@@ -90,6 +95,35 @@ final class InviteService
         return $this->config->getConfigBool('Invite', 'require_invite', false);
     }
 
+    /**
+     * Whether open sign-up still shows the code field, so an invited member
+     * can say who invited them and the tree records it.
+     */
+    public function optionalInvite(): bool
+    {
+        return !$this->requireInvite() && $this->optionalInviteSetting();
+    }
+
+    /** The optional-invite switch as set, whatever require_invite says. */
+    public function optionalInviteSetting(): bool
+    {
+        return $this->config->getConfigBool('Invite', 'optional_invite', true);
+    }
+
+    /** Days a new code stays valid (0 = forever), for a member's code or an admin's. */
+    public function expiryDays(bool $member): int
+    {
+        return max(0, $this->config->getConfigInt('Invite', $member ? 'user_invite_expiry_days' : 'invite_expiry_days',
+            $member ? 14 : 0));
+    }
+
+    /** A code as it may appear in a link: hex or letters and digits, at most 64. */
+    public static function cleanCode(string $code): string
+    {
+        $code = trim($code);
+        return preg_match('/^[A-Za-z0-9_-]{1,64}$/', $code) === 1 ? $code : '';
+    }
+
     // -------------------------------------------------------------------------
     // Members' invites
     // -------------------------------------------------------------------------
@@ -102,6 +136,7 @@ final class InviteService
             'min_age_days'   => max(0, $this->config->getConfigInt('Invite', 'user_invite_min_age_days', 7)),
             'limit'          => max(0, $this->config->getConfigInt('Invite', 'user_invite_limit', 5)),
             'cooldown_hours' => max(0, $this->config->getConfigInt('Invite', 'user_invite_cooldown_hours', 24)),
+            'min_trust'      => max(0, min(3, $this->config->getConfigInt('Invite', 'user_invite_min_trust', 1))),
         ];
     }
 
@@ -109,14 +144,16 @@ final class InviteService
      * Whether a member may mint a code now, and if not why and from when.
      *
      * reason: '' (allowed), 'off' (members can't invite), 'too_new' (account
-     * younger than the minimum age), 'limit' (holds the maximum), 'cooldown'
-     * (minted one too recently). available_at is when 'too_new' or
-     * 'cooldown' ends (unix seconds). remaining is null without a limit.
+     * younger than the minimum age), 'low_trust' (the account's trust level is
+     * below the minimum; null $trust skips this rule), 'limit' (holds the
+     * maximum), 'cooldown' (minted one too recently). available_at is when
+     * 'too_new' or 'cooldown' ends (unix seconds). remaining is null without
+     * a limit.
      *
      * @param array{count:int,last:?int} $stats
      * @return Standing
      */
-    public function standing(int $accountCreated, array $stats, ?int $now = null): array
+    public function standing(int $accountCreated, array $stats, ?int $now = null, ?int $trust = null): array
     {
         $now    = $now ?? time();
         $policy = $this->policy();
@@ -133,6 +170,9 @@ final class InviteService
         if ($now < $oldEnough) {
             return $deny('too_new', $oldEnough);
         }
+        if ($trust !== null && $trust < $policy['min_trust']) {
+            return $deny('low_trust');
+        }
         if ($remaining === 0) {
             return $deny('limit');
         }
@@ -147,11 +187,12 @@ final class InviteService
 
     /**
      * A member's standing, read from the database. An error for an account
-     * that does not exist (any more).
+     * that does not exist (any more). $trust is the member's trust level
+     * (TrustService::levelOf(); null skips the trust rule).
      *
      * @return Result<Standing>
      */
-    public function standingOf(string $userHexId): Result
+    public function standingOf(string $userHexId, ?int $trust = null): Result
     {
         // Outside a transaction FOR UPDATE locks nothing past the statement:
         // this is a plain read, for showing the member where they stand.
@@ -161,7 +202,7 @@ final class InviteService
         if ($created === null || !$stats->isOk()) {
             return Result::err(null, $user->diagnostics()->concat($stats->diagnostics()));
         }
-        return Result::ok($this->standing($created['created'], $stats->unwrap()));
+        return Result::ok($this->standing($created['created'], $stats->unwrap(), null, $trust));
     }
 
     /**
@@ -169,12 +210,13 @@ final class InviteService
      * is locked while the policy is checked and the code written, so two
      * requests at once cannot both pass the limit or the cooldown.
      *
-     * The error value is the refusal's reason ('off', 'too_new', 'limit',
-     * 'cooldown'), or 'error' for a database failure.
+     * The error value is the refusal's reason ('off', 'too_new', 'low_trust',
+     * 'limit', 'cooldown'), or 'error' for a database failure. $trust is the
+     * member's trust level, as for standingOf().
      *
      * @return Result<string> the code
      */
-    public function createForUser(string $userHexId, string $note): Result
+    public function createForUser(string $userHexId, string $note, ?int $trust = null): Result
     {
         $pdo = $this->repo->pdo();
         $own = !$pdo->inTransaction();
@@ -188,13 +230,13 @@ final class InviteService
                 $own && $pdo->rollBack();
                 return Result::err('error', $user->diagnostics()->concat($stats->diagnostics()));
             }
-            $standing = $this->standing($user->unwrap()['created'], $stats->unwrap());
+            $standing = $this->standing($user->unwrap()['created'], $stats->unwrap(), null, $trust);
             if (!$standing['allowed']) {
                 $own && $pdo->rollBack();
                 return Result::err($standing['reason']);
             }
             $code = bin2hex(random_bytes(16));
-            $made = $this->repo->create($code, mb_substr($note, 0, 255), $userHexId);
+            $made = $this->repo->create($code, mb_substr($note, 0, 255), $userHexId, $this->expiryDays(true));
             if (!$made->isOk()) {
                 $own && $pdo->rollBack();
                 return Result::err('error', $made->diagnostics());
@@ -337,5 +379,67 @@ final class InviteService
             array_unshift($chain, $up);
         }
         return $chain;
+    }
+
+    /**
+     * The accounts an action on $id reaches: 'self' is $id alone, 'direct'
+     * adds the accounts it invited, 'branch' everything below it.
+     *
+     * @param array<string,TreeNode> $nodes
+     * @return list<string>
+     */
+    public static function reachOf(array $nodes, string $id, string $scope): array
+    {
+        $out  = [$id];
+        $seen = [$id => true];
+        if ($scope === 'self') {
+            return $out;
+        }
+        $level = [$id];
+        while ($level !== []) {
+            $next = [];
+            foreach ($level as $at) {
+                foreach ($nodes[$at]['children'] ?? [] as $child) {
+                    if (isset($seen[$child])) {
+                        continue;
+                    }
+                    $seen[$child] = true;
+                    $out[]  = $child;
+                    $next[] = $child;
+                }
+            }
+            if ($scope === 'direct') {
+                break;
+            }
+            $level = $next;
+        }
+        return $out;
+    }
+
+    /** @return Result<array<string,string>> */
+    public function branchNotes(): Result
+    {
+        return $this->repo->branchNotes();
+    }
+
+    /** @return Result<bool> */
+    public function setBranchNote(string $userHexId, string $note, ?string $adminHexId): Result
+    {
+        return $this->repo->setBranchNote($userHexId, mb_substr(trim($note), 0, 500), $adminHexId);
+    }
+
+    /** @return Result<int> */
+    public function revokeUnusedBy(string $userHexId): Result
+    {
+        return $this->repo->revokeUnusedBy($userHexId);
+    }
+
+    /**
+     * @param list<string> $userHexIds
+     * @return Result<array<string,int>>
+     */
+    public function groupsOf(array $userHexIds): Result
+    {
+        return $this->repo->groupsOf($userHexIds);
     }
 }

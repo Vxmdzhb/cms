@@ -64,6 +64,9 @@
                     <input type="submit" value="{{comment_btn_flag}}" class="input">
                 </form>
                 {{/flag_section}}
+                {{#report_section}}
+                <a href="{{report_url}}" class="input ib" rel="nofollow">{{comment_btn_report}}</a>
+                {{/report_section}}
                 {{#admin_hide_section}}
                 <form class="inline" method="POST">
                     <input type="hidden" name="prg_id" value="{{comments_prg_id}}">

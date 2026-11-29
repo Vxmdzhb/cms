@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace AstrX\User\Controller;
 
+use AstrX\User\Community\TrustService;
 use AstrX\Csrf\CsrfHandler;
 use AstrX\Http\Request;
 use AstrX\Http\Response;
@@ -43,6 +44,7 @@ final class UserInvitesController extends AbstractController
         private readonly UrlGenerator $urlGen,
         private readonly Translator   $t,
         private readonly FlashBag     $flash,
+        private readonly TrustService $trust,
     ) {
         parent::__construct($collector);
     }
@@ -70,7 +72,7 @@ final class UserInvitesController extends AbstractController
             exit;
         }
 
-        $standing = $this->invites->standingOf($uid)->drainTo($this->collector);
+        $standing = $this->invites->standingOf($uid, $this->trust->levelOf($uid))->drainTo($this->collector);
         $rows     = $this->invites->listForUser($uid)->drainTo($this->collector);
         if (!$standing->isOk() || !$rows->isOk()) {
             http_response_code(503);
@@ -78,21 +80,27 @@ final class UserInvitesController extends AbstractController
         }
         $s = $standing->unwrap();
 
+        $register = $this->t->t('WORDING_REGISTER');
         $list = [];
         foreach ($rows->unwrap() as $row) {
             $used = $row['status'] === 'used';
+            $open = $row['status'] === 'available';
             $list[] = [
                 'id'         => $row['id'],
                 'code'       => $row['code'],
                 'note'       => $row['note'],
                 'created_at' => $row['created_at'],
+                'expires_at' => $row['expires_at'] ?? '',
                 'is_used'    => $used,
-                'status'     => $used
-                    ? $this->t->t('invite.user.used_by', [
+                'link'       => $open ? $this->urlGen->toPage($register, ['invite' => $row['code']]) : '',
+                'status'     => match ($row['status']) {
+                    'used'    => $this->t->t('invite.user.used_by', [
                         'name' => $row['used_by_name'] !== '' ? $row['used_by_name'] : $this->t->t('invite.deleted_account'),
                         'when' => (string) $row['used_at'],
-                    ])
-                    : $this->t->t('invite.status.available'),
+                    ]),
+                    'expired' => $this->t->t('invite.status.expired'),
+                    default   => $this->t->t('invite.status.available'),
+                },
             ];
         }
 
@@ -117,6 +125,10 @@ final class UserInvitesController extends AbstractController
             'lbl_status'   => 'invite.admin.status',
             'lbl_created'  => 'invite.admin.created_at',
             'lbl_revoke'   => 'invite.admin.revoke',
+            'lbl_expires'  => 'invite.admin.expires',
+            'lbl_never'    => 'invite.admin.never',
+            'lbl_link'     => 'invite.admin.link',
+            'lbl_link_hint'=> 'invite.user.link_hint',
         ] as $ctxKey => $tKey) {
             $this->ctx->set($ctxKey, $this->t->t($tKey));
         }
@@ -133,7 +145,7 @@ final class UserInvitesController extends AbstractController
         }
         switch (self::mStr($posted, 'action', '')) {
             case 'create':
-                $made = $this->invites->createForUser($uid, trim(self::mStr($posted, 'note', '')));
+                $made = $this->invites->createForUser($uid, trim(self::mStr($posted, 'note', '')), $this->trust->levelOf($uid));
                 if ($made->isOk()) {
                     $this->flash->set('success', $this->t->t('invite.user.created'));
                     return;
@@ -142,6 +154,7 @@ final class UserInvitesController extends AbstractController
                 $reason = $made->error();
                 $this->flash->set('error', $this->t->t(match ($reason) {
                     'too_new'  => 'invite.user.refused_too_new',
+                    'low_trust'=> 'invite.user.refused_low_trust',
                     'limit'    => 'invite.user.refused_limit',
                     'cooldown' => 'invite.user.refused_cooldown',
                     'off'      => 'invite.user.refused_off',
@@ -171,6 +184,7 @@ final class UserInvitesController extends AbstractController
                 ? $this->t->t('invite.user.can_unlimited')
                 : $this->t->t('invite.user.can_remaining', ['count' => $s['remaining']]),
             'too_new'  => $this->t->t('invite.user.wait_age', ['when' => $when]),
+            'low_trust'=> $this->t->t('invite.user.wait_trust'),
             'cooldown' => $this->t->t('invite.user.wait_cooldown', ['when' => $when]),
             'limit'    => $this->t->t('invite.user.at_limit'),
             default    => $this->t->t('invite.user.refused_off'),
@@ -180,11 +194,21 @@ final class UserInvitesController extends AbstractController
     /**
      * The site's rules for members' invites, in a sentence.
      *
-     * @param array{enabled:bool,min_age_days:int,limit:int,cooldown_hours:int} $p
+     * @param array{enabled:bool,min_age_days:int,limit:int,cooldown_hours:int,min_trust:int} $p
      */
     private function rulesText(array $p): string
     {
         $rules = [];
+        if ($p['min_trust'] > 0) {
+            $this->t->load('User');
+            $rules[] = $this->t->t('invite.user.rule_trust', [
+                'level' => $this->t->t(TrustService::NAME_KEYS[$p['min_trust']] ?? ''),
+            ]);
+        }
+        $days = $this->invites->expiryDays(true);
+        if ($days > 0) {
+            $rules[] = $this->t->t('invite.user.rule_expiry', ['count' => $days]);
+        }
         if ($p['limit'] > 0) {
             $rules[] = $this->t->t('invite.user.rule_limit', ['count' => $p['limit']]);
         }

@@ -29,6 +29,7 @@ final class AdminService
         'admin_banlist'           => 'users',
         'admin_config_access'     => 'users',
         'admin_invites'           => 'users',
+        'admin_reports'           => 'users',
         // Content
         'admin_news'              => 'content',
         'admin_config_content'    => 'content',

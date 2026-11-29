@@ -15,6 +15,7 @@ use AstrX\Routing\UrlGenerator;
 use AstrX\Template\ContextScope;
 use AstrX\Template\TemplateVars;
 use AstrX\User\AvatarService;
+use AstrX\User\Community\TrustService;
 use AstrX\User\UserGroup;
 use AstrX\User\UserPermission;
 use AstrX\User\UserRepository;
@@ -49,6 +50,7 @@ final class ProfileController extends AbstractController implements ReadsPathSeg
         private readonly Translator $t,
         private readonly UrlGenerator $urlGen,
         private readonly Gate $gate,
+        private readonly TrustService $trust,
     ) {
         parent::__construct($collector);
     }
@@ -102,6 +104,18 @@ final class ProfileController extends AbstractController implements ReadsPathSeg
             ContextScope::SHARED,
         );
         $this->ctx->set('profile_is_own', $isOwnProfile);
+        $this->ctx->set('profile_trust', $this->t->t(TrustService::NAME_KEYS[$this->trust->levelOf($hexId)]));
+        // Members can report someone else's profile to the moderators.
+        $canReport = $this->session->isLoggedIn() && !$isOwnProfile;
+        $this->ctx->set('profile_can_report', $canReport);
+        if ($canReport) {
+            $this->ctx->set('profile_report_url', $this->urlGen->toPage(
+                $this->t->t('WORDING_REPORT', fallback: 'WORDING_REPORT'),
+                ['type' => 'user', 'id' => $hexId, 'back' => $this->urlGen->toPage(
+                    $this->t->t('WORDING_PROFILE', fallback: 'WORDING_PROFILE'), ['uid' => $hexId],
+                )],
+            ));
+        }
 
         if ($isOwnProfile) {
             $this->ctx->set(
@@ -225,5 +239,7 @@ final class ProfileController extends AbstractController implements ReadsPathSeg
             'profile_label_settings',
             $this->t->t('user.profile.settings_link')
         );
+        $this->ctx->set('profile_label_trust',  $this->t->t('user.profile.trust'));
+        $this->ctx->set('profile_label_report', $this->t->t('user.profile.report'));
     }
 }

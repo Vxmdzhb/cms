@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace AstrX\Admin\Controller;
 
+use AstrX\User\Community\TrustService;
 use AstrX\Admin\AuditLogger;
 use AstrX\Auth\Gate;
 use AstrX\Config\Config;
@@ -67,6 +68,7 @@ final class AdminUsersController extends AbstractController
         private readonly UserSession           $session,
         private readonly AuditLogger           $audit,
         private readonly ZkpService            $zkp,
+        private readonly TrustService          $trust,
     ) {
         parent::__construct($collector);
     }
@@ -320,6 +322,20 @@ final class AdminUsersController extends AbstractController
                 }
                 break;
 
+            case 'trust':
+                // An admin's fixed trust level, or '' to work it out again
+                // from the account's age, comments and upheld reports.
+                $raw   = self::mStr($posted, 'trust_override', '');
+                $level = ctype_digit($raw) ? TrustService::clamp((int) $raw) : null;
+                if ($this->trust->setOverride($hexId, $level)) {
+                    $this->flash->set('success', $this->t->t('admin.users.trust_saved'));
+                    $this->audit->log('user.trust', "user:{$hexId}", $level === null ? 'auto' : (string) $level)
+                        ->drainTo($this->collector);
+                } else {
+                    $this->flash->set('error', $this->t->t('admin.users.trust_failed'));
+                }
+                break;
+
             case 'force_logout':
                 // Evict ALL of the target's live sessions immediately by
                 // bumping their session epoch — the per-request re-validation then
@@ -474,6 +490,14 @@ final class AdminUsersController extends AbstractController
                     $typeV = $fd['type'] ?? 0;
                     $fd['type_options'] = $this->buildTypeOptions(is_int($typeV) ? $typeV : (is_numeric($typeV) ? (int)$typeV : 0));
                     $fd['locked_note']  = $row['locked_note'];
+                    $facts    = $this->trust->facts($editId);
+                    $override = $facts['override'] ?? null;
+                    $fd['trust_now'] = $this->t->t(TrustService::NAME_KEYS[$this->trust->levelOf($editId)]);
+                    $opts = [['value' => '', 'name' => $this->t->t('admin.users.trust_auto'), 'selected' => $override === null]];
+                    foreach (TrustService::NAME_KEYS as $lv => $key) {
+                        $opts[] = ['value' => (string) $lv, 'name' => $lv . ' · ' . $this->t->t($key), 'selected' => $override === $lv];
+                    }
+                    $fd['trust_options'] = $opts;
                     $row['editing'] = [$fd];
                 } else {
                     $row['editing'] = false;
@@ -657,6 +681,10 @@ final class AdminUsersController extends AbstractController
             $this->ctx->set('label_no',             $this->t->t('admin.users.no'));
             $this->ctx->set('label_actions',        $this->t->t('admin.field.actions'));
             $this->ctx->set('btn_update',           $this->t->t('admin.btn.update'));
+            $this->t->load('User');
+            $this->ctx->set('label_trust',          $this->t->t('admin.users.trust'));
+            $this->ctx->set('label_trust_hint',     $this->t->t('admin.users.trust_hint'));
+            $this->ctx->set('btn_trust_save',       $this->t->t('admin.users.trust_save'));
             $this->ctx->set('btn_delete',           $this->t->t('admin.btn.delete'));
             $this->ctx->set('btn_edit',             $this->t->t('admin.btn.edit'));
             $this->ctx->set('btn_force_logout',     $this->t->t('admin.users.force_logout'));

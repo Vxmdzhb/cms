@@ -82,7 +82,8 @@ final class RegisterController extends AbstractController
             return $this->processSubmission($prgToken);
         }
 
-        return $this->renderForm();
+        // An invitation link (…/register?invite=CODE) fills the code in.
+        return $this->renderForm(inviteCode: InviteService::cleanCode(self::queryStr($this->request, 'invite')));
     }
 
     // -------------------------------------------------------------------------
@@ -127,7 +128,10 @@ final class RegisterController extends AbstractController
         // UX early-out — the code is ATOMICALLY claimed just before register
         // (below), which is the real enforcement point.
         $requireInvite = $this->inviteService->requireInvite();
-        if ($requireInvite) {
+        // With open sign-up a code is optional, and records who invited whom
+        // when given; it is checked and spent exactly like a required one.
+        $useInvite = $requireInvite || ($inviteCode !== '' && $this->inviteService->optionalInvite());
+        if ($useInvite) {
             if ($inviteCode === '') {
                 $this->flash->set('error', $this->t->t('user.register.invite_required'));
                 return $this->renderForm($username, $mailbox, $email, $displayName, $inviteCode);
@@ -178,7 +182,7 @@ final class RegisterController extends AbstractController
         // exactly one account even under a race. (Fixes an R8 TOCTOU where the
         // post-register consume()'s result was discarded, so N concurrent requests
         // could all pass the read-only pre-check and share one code.)
-        if ($requireInvite && $inviteCode !== '') {
+        if ($useInvite && $inviteCode !== '') {
             $claim = $this->inviteRepo->claim($inviteCode)->drainTo($this->collector);
             if (!$claim->isOk() || $claim->unwrap() !== true) {
                 $this->flash->set('error', $this->t->t('user.register.invite_invalid'));
@@ -215,7 +219,7 @@ final class RegisterController extends AbstractController
             $registerResult->drainTo($this->collector);
             // Give the claimed code back so a transient register failure doesn't
             // burn it (release only un-claims a still-unattributed code).
-            if ($requireInvite && $inviteCode !== '') {
+            if ($useInvite && $inviteCode !== '') {
                 $this->inviteRepo->release($inviteCode)->drainTo($this->collector);
             }
             return $this->renderForm($username, $mailbox, $email, $displayName, $inviteCode);
@@ -223,7 +227,7 @@ final class RegisterController extends AbstractController
         $newHexId = $registerResult->unwrap();
 
         // Record which user the claimed code went to.
-        if ($requireInvite && $inviteCode !== '') {
+        if ($useInvite && $inviteCode !== '') {
             $this->inviteRepo->attributeTo($inviteCode, $newHexId)->drainTo($this->collector);
         }
 
@@ -330,7 +334,8 @@ final class RegisterController extends AbstractController
         $this->ctx->set('captcha_reload_label', $this->t->t('captcha.reload', fallback: 'New captcha'));
         $this->ctx->set('captcha_image',      $captchaB64);
         // Invite-only registration: show the code field when the gate is on.
-        $this->ctx->set('show_invite',        $this->inviteService->requireInvite());
+        // Open sign-up shows it too (optional), unless the admin switched that off.
+        $this->ctx->set('show_invite',        $this->inviteService->requireInvite() || $this->inviteService->optionalInvite());
         $this->ctx->set('invite_code_value',  $inviteCode);
         $this->ctx->set('show_mailbox', $this->userService->requireEmail() && !$this->mailboxIsUsername());
         $this->ctx->set('show_email',         $this->userService->requireRecoveryEmail());
@@ -358,7 +363,8 @@ final class RegisterController extends AbstractController
         $this->ctx->set('reg_heading',      $this->t->t('user.register.heading'));
         $this->ctx->set('reg_description',  $this->t->t('user.register.description'));
         $this->ctx->set('reg_invite',       $this->t->t('user.field.invite_code'));
-        $this->ctx->set('reg_invite_hint',  $this->t->t('user.field.invite_code_hint'));
+        $this->ctx->set('reg_invite_hint',  $this->t->t($this->inviteService->requireInvite()
+            ? 'user.field.invite_code_hint' : 'user.field.invite_code_optional_hint'));
         $this->ctx->set('reg_username',     $this->t->t('user.field.username'));
         $this->ctx->set('reg_password',     $this->t->t('user.field.password'));
         $this->ctx->set('reg_repeat',       $this->t->t('user.field.repeat'));

@@ -31,6 +31,7 @@ return [
     'comment.btn.unhide'        => 'Show',
     'comment.btn.delete'        => 'Delete',
     'comment.btn.flag'          => 'Report',
+    'comment.btn.report'        => 'Report',
 
     // ── Words ─────────────────────────────────────────────────────────────────
     'comment.word.older'  => 'Comments:',
@@ -53,6 +54,8 @@ return [
     'comment.error.reply_wrong_page' => 'That reply does not belong to this page.',
     'comment.error.gate_denied'      => 'You are not allowed to do that.',
     'comment.error.not_found'        => 'Comment not found.',
+    'comment.error.links'            => 'Links are not allowed from new accounts or guests yet. Post without the link, or try again once your account is older.',
+    'comment.error.new_rate'         => 'New accounts can post only a few comments an hour. Try again later.',
 
     // ── Antispam messages — pick one as a rule message in Admin → Comments ─────
     'comment.antispam.blocked'        => 'Your comment looks like spam and was blocked.',

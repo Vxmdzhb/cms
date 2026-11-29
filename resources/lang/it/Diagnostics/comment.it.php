@@ -14,6 +14,14 @@ return [
         fn(DiagnosticInterface $d, Translator $t): string =>
         'Non sei autorizzato a pubblicare commenti.',
 
+    'astrx.comment/links_need_trust' =>
+        fn(DiagnosticInterface $d, Translator $t): string =>
+        'Gli account nuovi e gli ospiti non possono ancora pubblicare link.',
+
+    'astrx.comment/new_account_rate' =>
+        fn(DiagnosticInterface $d, Translator $t): string =>
+        'Gli account nuovi possono pubblicare solo pochi commenti all\'ora.',
+
     'astrx.comment/flood' =>
         fn(DiagnosticInterface $d, Translator $t): string =>
         'Stai pubblicando troppo velocemente. Aspetta un momento.',

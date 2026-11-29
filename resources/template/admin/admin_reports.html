@@ -1,0 +1,59 @@
+{{#admin_forbidden}}
+<div class="error-page">
+  <h2>{{forbidden_message}}</h2>
+</div>
+{{/admin_forbidden}}
+
+{{^admin_forbidden}}
+<h2>{{lbl_heading}}</h2>
+<p>{{lbl_intro}}</p>
+<p>{{#tabs}}{{#current}}<strong>{{label}}</strong>{{/current}}{{^current}}<a href="{{url}}">{{label}}</a>{{/current}} {{/tabs}}</p>
+
+{{^has_reports}}<p><em>{{lbl_none}}</em></p>{{/has_reports}}
+{{#reports}}
+<div class="report-item">
+  <p><strong>{{kind}}</strong> · {{lbl_reports}} {{count}} · {{lbl_reasons}} {{reasons}}</p>
+  <blockquote class="report-excerpt">{{excerpt}}</blockquote>
+  <p><small>
+    {{#local_url}}<a href="{{local_url}}">{{lbl_open_page}}</a> · {{/local_url}}
+    {{#remote_url}}<span class="break-all">{{remote_url}}</span> · {{/remote_url}}
+    {{lbl_when}} {{first_at}}{{#is_open}} – {{last_at}}{{/is_open}}
+    {{#resolved}} · {{lbl_resolved}} {{resolved}}{{/resolved}}
+  </small></p>
+  {{#owner_name}}
+  <p><small>{{lbl_owner}} <strong>{{owner_name}}</strong> · {{lbl_trust}} {{owner_trust}} ·
+     <a href="{{owner_edit}}">{{lbl_edit_user}}</a> · <a href="{{owner_tree}}#tree">{{lbl_tree}}</a></small></p>
+  {{/owner_name}}
+  <p><small>{{lbl_reporters}} {{reporters}}</small></p>
+  {{#notes}}<p class="report-note"><small>“{{text}}”</small></p>{{/notes}}
+  {{#is_open}}
+  <form class="inline" method="POST" action="{{form_action}}">
+    <input type="hidden" name="prg_id" value="{{prg_id}}">
+    <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+    {{&sid_input}}
+    <input type="hidden" name="type" value="{{type}}">
+    <input type="hidden" name="id"   value="{{id}}">
+    <button type="submit" name="do" value="dismiss" class="input">{{lbl_dismiss}}</button>
+    <button type="submit" name="do" value="uphold" class="input">{{lbl_uphold}}</button>
+    {{#is_comment}}
+    <button type="submit" name="do" value="hide" class="input">{{lbl_hide}}</button>
+    <button type="submit" name="do" value="delete" class="input">{{lbl_delete}}</button>
+    {{/is_comment}}
+  </form>
+  {{#can_ban}}
+  <form class="inline" method="POST" action="{{form_action}}">
+    <input type="hidden" name="prg_id" value="{{prg_id}}">
+    <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+    {{&sid_input}}
+    <input type="hidden" name="type" value="{{type}}">
+    <input type="hidden" name="id"   value="{{id}}">
+    <input type="hidden" name="do"   value="ban">
+    <label>{{lbl_ban_reason}} <input type="text" name="reason" maxlength="255" class="input"></label>
+    <button type="submit" class="input">{{lbl_ban}}</button>
+  </form>
+  {{/can_ban}}
+  {{/is_open}}
+</div>
+<hr>
+{{/reports}}
+{{/admin_forbidden}}

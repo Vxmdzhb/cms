@@ -31,6 +31,7 @@ return [
     'comment.btn.unhide'        => 'Mostra',
     'comment.btn.delete'        => 'Elimina',
     'comment.btn.flag'          => 'Segnala',
+    'comment.btn.report'        => 'Segnala',
 
     // ── Parole ───────────────────────────────────────────────────────────────
     'comment.word.older' => 'Commenti:',
@@ -53,6 +54,8 @@ return [
     'comment.error.reply_wrong_page' => 'Quella risposta non appartiene a questa pagina.',
     'comment.error.gate_denied'      => 'Non puoi eseguire questa azione.',
     'comment.error.not_found'        => 'Commento non trovato.',
+    'comment.error.links'            => 'Gli account nuovi e gli ospiti non possono ancora pubblicare link. Pubblica senza il link, o riprova quando il tuo account sarà meno recente.',
+    'comment.error.new_rate'         => 'Gli account nuovi possono pubblicare solo pochi commenti all\'ora. Riprova più tardi.',
 
     // ── Messaggi antispam — scegline uno come messaggio regola in Admin → Commenti
     'comment.antispam.blocked'        => 'Il tuo commento sembra spam ed è stato bloccato.',

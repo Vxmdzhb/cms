@@ -11,6 +11,7 @@
   <table class="profile-table">
     <tr><th>{{profile_label_group}}</th><td>{{profile_group}}</td></tr>
     <tr><th>{{profile_label_joined}}</th><td>{{profile_joined}}</td></tr>
+    <tr><th>{{profile_label_trust}}</th><td>{{profile_trust}}</td></tr>
     {{#profile_verified}}
     <tr><th>{{profile_label_verified}}</th><td>✓</td></tr>
     {{/profile_verified}}
@@ -18,5 +19,8 @@
   {{#profile_is_own}}
   <p><a href="{{profile_settings_url}}">{{profile_label_settings}}</a></p>
   {{/profile_is_own}}
+  {{#profile_can_report}}
+  <p><small><a href="{{profile_report_url}}" rel="nofollow">{{profile_label_report}}</a></small></p>
+  {{/profile_can_report}}
 </div>
 {{/profile_not_found}}

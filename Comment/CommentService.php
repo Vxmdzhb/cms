@@ -16,6 +16,9 @@ use AstrX\Comment\Diagnostic\CommentMutedDiagnostic;
 use AstrX\Comment\Diagnostic\CommentFloodDiagnostic;
 use AstrX\Comment\Diagnostic\CommentGateDeniedDiagnostic;
 use AstrX\Comment\Diagnostic\CommentNotFoundDiagnostic;
+use AstrX\Comment\Diagnostic\CommentLinksDiagnostic;
+use AstrX\Comment\Diagnostic\CommentNewRateDiagnostic;
+use AstrX\User\Community\TrustService;
 use AstrX\Config\InjectConfig;
 use AstrX\Result\Diagnostics;
 use AstrX\Result\DiagnosticLevel;
@@ -31,6 +34,9 @@ use AstrX\User\UserSession;
  * Flood: per-IP (guests) or per-user; configurable minimum seconds.
  * Antispam: configurable regex array, same structure as UserService password rules.
  * Tree: assembles flat DB rows into nested reply chains for display.
+ * Trust: a comment with a link needs the trust level Trust → link_level
+ * (guests count as level 0), and a level-0 account posts at most
+ * Trust → new_comments_per_hour comments an hour (TrustService).
  */
 final class CommentService
 {
@@ -68,6 +74,7 @@ final class CommentService
         private readonly UserSession       $session,
         private readonly Gate              $gate,
         private readonly SiteBans          $bans,
+        private readonly TrustService      $trust,
     ) {
         // Register CommentPolicy so Gate can evaluate .own permissions
         $this->gate->registerPolicy(\stdClass::class, new CommentPolicy());
@@ -184,6 +191,20 @@ final class CommentService
             $parentItemId = is_int($pItem) ? $pItem : (is_numeric($pItem) ? (int) $pItem : null);
             if ($parentItemId !== $itemId) {
                 return $this->opErr('reply_wrong_page');
+            }
+        }
+
+        // Trust: links and the new-account rate. Staff are exempt.
+        if (!$this->gate->can(CommentPermission::ADMIN)) {
+            $uid   = $this->session->isLoggedIn() ? $this->session->userId() : '';
+            $level = $uid !== '' ? $this->trust->levelOf($uid) : TrustService::NEW;
+            if ($level < $this->trust->linkLevel() && TrustService::hasLink($content)) {
+                return $this->opErr('links');
+            }
+            $perHour = $this->trust->newCommentsPerHour();
+            if ($uid !== '' && $level === TrustService::NEW && $perHour > 0
+                && $this->trust->recentComments($uid, 3600) >= $perHour) {
+                return $this->opErr('new_rate');
             }
         }
 
@@ -462,6 +483,8 @@ final class CommentService
             'flood'             => new CommentFloodDiagnostic('astrx.comment/flood', DiagnosticLevel::NOTICE),
             'gate_denied'       => new CommentGateDeniedDiagnostic('astrx.comment/gate_denied', DiagnosticLevel::WARNING),
             'comment_not_found' => new CommentNotFoundDiagnostic('astrx.comment/not_found', DiagnosticLevel::WARNING),
+            'links'             => new CommentLinksDiagnostic('astrx.comment/links_need_trust', DiagnosticLevel::NOTICE),
+            'new_rate'          => new CommentNewRateDiagnostic('astrx.comment/new_account_rate', DiagnosticLevel::NOTICE),
             default             => new CommentNotFoundDiagnostic('astrx.comment/unknown', DiagnosticLevel::WARNING),
         };
 
@@ -480,6 +503,8 @@ final class CommentService
             'flood'             => 'comment.error.flood',
             'gate_denied'       => 'comment.error.gate_denied',
             'comment_not_found' => 'comment.error.not_found',
+            'links'             => 'comment.error.links',
+            'new_rate'          => 'comment.error.new_rate',
             default             => 'comment.error.generic',
         };
         return Result::err($displayKey, Diagnostics::of($diagnostic));

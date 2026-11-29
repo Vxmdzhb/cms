@@ -128,6 +128,39 @@ return [
         'user_invite_limit' => 5,
         // The wait between two codes of one member, in hours; 0 = none.
         'user_invite_cooldown_hours' => 24,
+        // While sign-up is open, the form still takes a code (optional) and
+        // records who invited whom.
+        'optional_invite' => true,
+        // Days a code stays valid, admins' and members'; 0 = until used.
+        'invite_expiry_days' => 0,
+        'user_invite_expiry_days' => 14,
+        // The trust level (Trust below) a member needs to invite; 0 = any.
+        'user_invite_min_trust' => 1,
+    ],
+
+    // ── Trust levels ────────────────────────────────────────────────────────
+    // A new account starts at level 0 and rises with age and comments;
+    // reports the moderators upheld take levels off (TrustService). Admins
+    // and moderators are always 3; Admin → Users can fix an account's level.
+    'Trust' => [
+        'l1_days'     => 1,    // level 1 "Basic": this many days old
+        'l2_days'     => 14,   // level 2 "Trusted": this old, and…
+        'l2_comments' => 3,    // …this many visible comments
+        'l3_days'     => 60,   // level 3 "Regular": this old, and…
+        'l3_comments' => 20,   // …this many visible comments
+        // Upheld reports count against an account for this many days.
+        'report_window_days' => 90,
+        // The level needed to post links in comments; guests count as 0.
+        // 0 lets everyone post links.
+        'link_level' => 1,
+        // Comments a level-0 account may post in an hour; 0 = no limit.
+        'new_comments_per_hour' => 5,
+    ],
+
+    // ── Reports (Admin → Reports) ───────────────────────────────────────────
+    'Report' => [
+        // Reports one member may file in a day; 0 = no limit.
+        'daily_limit' => 20,
     ],
 
     'AvatarService' => [

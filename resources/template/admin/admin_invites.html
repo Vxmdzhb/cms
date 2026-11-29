@@ -31,13 +31,22 @@
   {{&sid_input}}
   <input type="hidden" name="action" value="settings">
   <p><label><input type="checkbox" name="require_invite" value="1"{{#cfg_require_invite}} checked{{/cfg_require_invite}}> {{lbl_require}}</label></p>
+  <p><label><input type="checkbox" name="optional_invite" value="1"{{#cfg_optional_invite}} checked{{/cfg_optional_invite}}> {{lbl_optional}}</label></p>
+  <p><label>{{lbl_expiry}} <input type="number" name="invite_expiry_days" value="{{cfg_expiry_days}}" min="0" max="3650" step="1" class="input w5"></label>
+     <small>{{lbl_expiry_hint}}</small></p>
   <p><label><input type="checkbox" name="users_can_invite" value="1"{{#cfg_users_can_invite}} checked{{/cfg_users_can_invite}}> {{lbl_users_can}}</label></p>
+  <p><label>{{lbl_min_trust}} <select name="user_invite_min_trust" class="input">
+     {{#trust_levels}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/trust_levels}}
+     </select></label>
+     <small>{{lbl_min_trust_hint}}</small></p>
   <p><label>{{lbl_min_age}} <input type="number" name="user_invite_min_age_days" value="{{cfg_min_age_days}}" min="0" max="3650" step="1" class="input w5"></label>
      <small>{{lbl_min_age_hint}}</small></p>
   <p><label>{{lbl_limit}} <input type="number" name="user_invite_limit" value="{{cfg_limit}}" min="0" max="10000" step="1" class="input w5"></label>
      <small>{{lbl_limit_hint}}</small></p>
   <p><label>{{lbl_cooldown}} <input type="number" name="user_invite_cooldown_hours" value="{{cfg_cooldown_hours}}" min="0" max="87600" step="1" class="input w5"></label>
      <small>{{lbl_cooldown_hint}}</small></p>
+  <p><label>{{lbl_user_expiry}} <input type="number" name="user_invite_expiry_days" value="{{cfg_user_expiry_days}}" min="0" max="3650" step="1" class="input w5"></label>
+     <small>{{lbl_expiry_hint}}</small></p>
   <p><button type="submit" class="input">{{lbl_save}}</button></p>
 </form>
 
@@ -54,13 +63,47 @@
 {{#tree_note}}<p><em>{{tree_note}}</em></p>{{/tree_note}}
 {{#has_chain}}
 <p>{{lbl_tree_chain}}
-  {{#tree_chain}}{{^current}}<a href="{{url}}#tree">{{name}}</a> →{{/current}}{{#current}}<strong>{{name}}</strong>{{/current}} {{/tree_chain}}
+  {{#tree_chain}}{{^current}}<a href="{{url}}#tree">{{name}}</a>{{#note}} <small class="invite-note" title="{{note}}">✎</small>{{/note}} →{{/current}}{{#current}}<strong>{{name}}</strong>{{/current}} {{/tree_chain}}
   · <a href="{{tree_edit_url}}">{{lbl_tree_edit}}</a></p>
 {{/has_chain}}
+{{#who_id}}
+<fieldset class="invite-moderate">
+  <legend>{{lbl_moderate}}: {{who_name}}</legend>
+  <p>{{lbl_trust}} <strong>{{who_trust}}</strong>{{#who_banned}} · <strong>{{lbl_banned}}</strong>{{/who_banned}}</p>
+  <form method="POST" action="{{form_action}}">
+    <input type="hidden" name="prg_id" value="{{prg_id}}">
+    <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+    {{&sid_input}}
+    <input type="hidden" name="action" value="note">
+    <input type="hidden" name="who"    value="{{who_id}}">
+    <p><label for="branch_note">{{lbl_note_label}}</label><br>
+       <textarea name="note" id="branch_note" rows="2" cols="60" maxlength="500" class="input">{{who_note}}</textarea><br>
+       <small>{{lbl_note_hint2}}</small></p>
+    <p><button type="submit" class="input">{{lbl_note_save}}</button></p>
+  </form>
+  {{#can_ban}}
+  <form method="POST" action="{{form_action}}">
+    <input type="hidden" name="prg_id" value="{{prg_id}}">
+    <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+    {{&sid_input}}
+    <input type="hidden" name="action" value="ban">
+    <input type="hidden" name="who"    value="{{who_id}}">
+    <p><strong>{{lbl_ban}}</strong> <small>{{lbl_ban_hint}}</small></p>
+    <p>{{lbl_ban_scope}}<br>
+       <label><input type="radio" name="scope" value="self" checked> {{lbl_ban_self}}</label><br>
+       <label><input type="radio" name="scope" value="direct"> {{ban_direct_text}}</label><br>
+       <label><input type="radio" name="scope" value="branch"> {{ban_branch_text}}</label></p>
+    <p><label>{{lbl_ban_reason}} <input type="text" name="reason" value="" maxlength="255" class="input"></label></p>
+    <p><label><input type="checkbox" name="confirm" value="1"> {{lbl_ban_confirm}}</label></p>
+    <p><button type="submit" class="input">{{lbl_ban_go}}</button></p>
+  </form>
+  {{/can_ban}}
+</fieldset>
+{{/who_id}}
 {{^has_tree}}<p><em>{{lbl_tree_empty}}</em></p>{{/has_tree}}
 {{#has_tree}}
 <div class="table-scroll invite-tree" tabindex="0" role="region" aria-label="{{lbl_tree}}">
-  {{#tree_rows}}<div><code>{{prefix}}</code><a href="{{url}}#tree">{{name}}</a>{{#invited}} ({{count}}){{/invited}}{{#more}} <a href="{{url}}#tree">{{lbl_tree_more}}</a>{{/more}}</div>
+  {{#tree_rows}}<div><code>{{prefix}}</code><a href="{{url}}#tree">{{name}}</a>{{#invited}} ({{count}}){{/invited}}{{#note}} <small class="invite-note">— {{note}}</small>{{/note}}{{#more}} <a href="{{url}}#tree">{{lbl_tree_more}}</a>{{/more}}</div>
   {{/tree_rows}}
 </div>
 {{#tree_truncated}}<p><small>{{lbl_tree_truncated}}</small></p>{{/tree_truncated}}
@@ -78,17 +121,19 @@
     <th class="tl">{{lbl_created_by}}</th>
     <th class="tl">{{lbl_used_by}}</th>
     <th class="tl">{{lbl_created}}</th>
+    <th class="tl">{{lbl_expires}}</th>
     <th></th>
   </tr></thead>
   <tbody>
   {{#invites}}
   <tr>
-    <td><code>{{code}}</code></td>
+    <td><code>{{code}}</code>{{#link}}<br><small><a href="{{link}}" rel="nofollow">{{lbl_link}}</a></small>{{/link}}</td>
     <td>{{note}}</td>
     <td>{{status_label}}</td>
     <td>{{#created_by_url}}<a href="{{created_by_url}}#tree">{{created_by}}</a>{{/created_by_url}}</td>
     <td>{{#used_by_url}}<a href="{{used_by_url}}#tree">{{used_by}}</a>{{/used_by_url}}</td>
     <td>{{created_at}}</td>
+    <td>{{#expires_at}}{{expires_at}}{{/expires_at}}{{^expires_at}}{{lbl_never}}{{/expires_at}}</td>
     <td>
       {{^is_used}}
       <form class="inline" method="POST" action="{{form_action}}">
