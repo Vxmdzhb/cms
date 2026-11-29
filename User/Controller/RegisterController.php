@@ -309,6 +309,12 @@ final class RegisterController extends AbstractController
             }
         }
 
+        // The form posts back to the page's generated URL, which carries the
+        // session id when the site runs without cookies. A form with no action
+        // posts to the address bar instead: opened from a bookmark, that address
+        // has no session id, the POST starts a new session, and the form's CSRF
+        // token (stored in the old one) no longer matches.
+        $this->ctx->set('form_action',       $pageUrl);
         $this->ctx->set('prg_id',            $prgId);
         $this->ctx->set('csrf_token',         $csrfToken);
         $this->ctx->set('username_value',     $username);

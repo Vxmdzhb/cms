@@ -96,6 +96,7 @@ final class LoginCodeController extends AbstractController
         $this->ctx->set('label_code',    $this->t->t('login_code.code'));
         $this->ctx->set('login_code_hint',    $this->t->t('login_code.hint'));
         $this->ctx->set('btn_verify',    $this->t->t('login_code.verify'));
+        $this->ctx->set('form_action',   $selfUrl); // see LoginController
         $this->ctx->set('prg_id',        $this->prg->createId($selfUrl));
         $this->ctx->set('csrf_token',    $this->csrf->generate(self::FORM));
 

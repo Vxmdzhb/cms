@@ -246,6 +246,7 @@ final class RecoverController extends AbstractController
         $prgId     = $this->prg->createId($pageUrl);
 
         $this->ctx->set('reset_mode',           true);
+        $this->ctx->set('form_action',          $pageUrl); // see LoginController
         $this->ctx->set('prg_id',               $prgId);
         $this->ctx->set('csrf_token',           $csrfToken);
         $this->ctx->set('recovery_unavailable', false);
@@ -281,6 +282,7 @@ final class RecoverController extends AbstractController
             }
         }
 
+        $this->ctx->set('form_action',          $pageUrl); // see LoginController
         $this->ctx->set('prg_id',               $prgId);
         $this->ctx->set('csrf_token',            $csrfToken);
         $this->ctx->set('show_captcha',          $showCaptcha);

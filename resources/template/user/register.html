@@ -5,7 +5,7 @@
 <p>{{reg_closed_msg}}</p>
 {{/registrations_closed}}
 {{^registrations_closed}}
-<form method="POST">
+<form method="POST" action="{{form_action}}">
   <input type="hidden" name="prg_id" value="{{prg_id}}">
   <input type="hidden" name="_csrf"  value="{{csrf_token}}">
   <p>
