@@ -253,7 +253,8 @@ return [
     'admin.users.invalid_id'            => 'ID utente non valido o mancante.',
     'admin.users.lookup_failed'         => 'Impossibile recuperare l\'utente.',
     'admin.users.not_found'             => 'Utente non trovato.',
-    'admin.users.password_failed'       => 'Profilo aggiornato ma la modifica della password è fallita — consulta la diagnostica.',
+    'admin.users.password_failed'       => 'Nessuna modifica salvata: la nuova password non rispetta le regole.',
+    'admin.users.hash_failed'           => 'Nessuna modifica salvata: il valore non è un hash di password. Per impostare una password, spunta "Calcola l\'hash".',
 
     'admin.comments.invalid_id'         => 'ID commento non valido o mancante.',
     'admin.comments.not_found'          => 'Commento non trovato.',

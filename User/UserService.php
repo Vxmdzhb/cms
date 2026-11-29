@@ -1121,6 +1121,17 @@ final class UserService
             return Result::err(null, $bump->diagnostics());
         }
 
+        $this->keepOwnSession($hexId);
+        return $passthrough;
+    }
+
+    /**
+     * After $hexId's session epoch was bumped: if that is the account signed in
+     * here, carry the new epoch into this session, so that the bump signs out
+     * the account's other sessions and not the one that made the change.
+     */
+    public function keepOwnSession(string $hexId): void
+    {
         if ($this->session->isLoggedIn()
             && strtolower($this->session->userId()) === strtolower($hexId)
         ) {
@@ -1135,31 +1146,55 @@ final class UserService
             // this session then mismatches and is signed out on its next
             // request. Losing your own session is the safe direction.
         }
-
-        return $passthrough;
     }
 
-    /** @return Result<bool> */
-    public function adminSetPassword(string $hexId, string $password): Result
+    /**
+     * The hash to store for a password an admin typed: hashed here when $hashIt
+     * (the password policy applies), or, unticked, a value that must already be
+     * a password_hash() hash (restores and migrations). Validated before
+     * anything is written, so an admin form can save it together with the rest
+     * of the account, or nothing at all.
+     *
+     * @return Result<string>
+     */
+    public function adminPasswordHash(string $value, bool $hashIt): Result
     {
-        if ($password === '') {
+        if ($value === '') {
             return $this->opErr('empty_fields');
+        }
+
+        if (!$hashIt) {
+            if ((password_get_info($value)['algo'] ?? 0) === 0) {
+                return $this->opErr('invalid_password', 'Password hash is not recognised by password_get_info().');
+            }
+            return Result::ok($value);
         }
 
         // The floor applies to admin-set passwords too. An admin handing a user
         // the temporary password "abc" produces exactly the account an online
         // guesser is looking for, and nothing forces a change afterwards.
-        $lengthErr = $this->checkPasswordLength($password);
+        $lengthErr = $this->checkPasswordLength($value);
         if ($lengthErr !== null) {
             return $lengthErr;
         }
 
-        $pwErr = $this->checkRegex($this->passwordRegex, $password);
+        $pwErr = $this->checkRegex($this->passwordRegex, $value);
         if ($pwErr !== null) {
             return $this->opErr('invalid_password', $pwErr);
         }
 
-        $updated = $this->repo->updatePassword($hexId, password_hash($password, PASSWORD_ARGON2ID));
+        return Result::ok(password_hash($value, PASSWORD_ARGON2ID));
+    }
+
+    /** @return Result<bool> */
+    public function adminSetPassword(string $hexId, string $password): Result
+    {
+        $hash = $this->adminPasswordHash($password, true);
+        if (!$hash->isOk()) {
+            return Result::err(null, $hash->diagnostics());
+        }
+
+        $updated = $this->repo->updatePassword($hexId, $hash->unwrap());
         if (!$updated->isOk()) {
             return $updated;
         }
@@ -1175,17 +1210,12 @@ final class UserService
     /** @return Result<bool> */
     public function adminSetPasswordHash(string $hexId, string $passwordHash): Result
     {
-        if ($passwordHash === '') {
-            return $this->opErr('empty_fields');
+        $hash = $this->adminPasswordHash($passwordHash, false);
+        if (!$hash->isOk()) {
+            return Result::err(null, $hash->diagnostics());
         }
 
-        $info = password_get_info($passwordHash);
-        $algo = $info['algo'] ?? 0;
-        if ($algo === 0) {
-            return $this->opErr('invalid_password', 'Password hash is not recognised by password_get_info().');
-        }
-
-        return $this->repo->updatePassword($hexId, $passwordHash);
+        return $this->repo->updatePassword($hexId, $hash->unwrap());
     }
 
     /** @return Result<bool> */

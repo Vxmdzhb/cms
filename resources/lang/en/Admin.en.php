@@ -518,7 +518,8 @@ return [
     'admin.users.invalid_id'            => 'Invalid or missing user ID.',
     'admin.users.lookup_failed'         => 'Could not look up that user.',
     'admin.users.not_found'             => 'User not found.',
-    'admin.users.password_failed'       => 'Profile updated but password change failed — see diagnostics.',
+    'admin.users.password_failed'       => 'Nothing was saved: the new password does not meet the password rules.',
+    'admin.users.hash_failed'           => 'Nothing was saved: that is not a password hash. To set a password instead, tick the "Hash it" box.',
 
     // Comments
     'admin.comments.invalid_id'         => 'Invalid or missing comment ID.',

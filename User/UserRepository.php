@@ -676,9 +676,10 @@ final class UserRepository
     }
 
     /**
-     * Admin full update — every editable column in one shot.
-     * Password hash is stored as-is (admin responsibility to supply valid argon2id).
-     * Pass null to leave email/birth/password unchanged.
+     * Admin full update — every editable column in one statement, so that a
+     * rejected edit changes nothing. The password is a hash, stored as is
+     * (UserService::adminPasswordHash() makes and checks it); null leaves it
+     * unchanged, as it does created_at and last_access.
      * @return Result<bool>
      */
     public function adminUpdate(
@@ -695,6 +696,7 @@ final class UserRepository
         bool    $deleted,
         ?string $createdAt  = null,
         ?string $lastAccess = null,
+        bool    $evictSessions = false,
     ): Result {
         try {
             $sets  = [];
@@ -719,6 +721,16 @@ final class UserRepository
             foreach ($fields as $col => $val) {
                 $sets[]           = "`{$col}` = :{$col}";
                 $params[":{$col}"] = $val;
+            }
+            // Zero failed attempts also lifts a running lockout: that is how an
+            // admin unlocks an account before its cooldown ends.
+            if ($loginAttempts === 0) {
+                $sets[] = '`login_locked_until` = NULL';
+            }
+            // A new password signs the account's sessions out (see
+            // UserService::adminSetPassword), in the same statement as the rest.
+            if ($evictSessions) {
+                $sets[] = '`session_epoch` = `session_epoch` + 1';
             }
 
             $this->pdo->prepare(

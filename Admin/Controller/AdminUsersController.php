@@ -251,10 +251,30 @@ final class AdminUsersController extends AbstractController
                     }
                 }
 
+                // The password is checked before anything is written, then
+                // saved in the same statement as the rest of the account: a
+                // password the policy refuses leaves the whole account as it
+                // was, rather than the profile changed and the password not.
+                $passwordHash = null;
+                if ($rawPassword !== '') {
+                    $hashed = $this->userService->adminPasswordHash($rawPassword, $hashIt);
+                    if (!$hashed->isOk()) {
+                        $hashed->drainTo($this->collector);
+                        $this->flash->set('error', $this->t->t(
+                            $hashIt ? 'admin.users.password_failed' : 'admin.users.hash_failed'
+                        ));
+                        return;
+                    }
+                    $passwordHash = $hashed->unwrap();
+                }
+                // A typed password signs the account's sessions out; an imported
+                // hash (a restore) does not. See UserService::adminSetPassword.
+                $evict = $passwordHash !== null && $hashIt;
+
                 $r = $this->userRepo->adminUpdate(
                     $hexId,
                     trim(self::mStr($posted, 'username', '')),
-                    null, // password handled separately below
+                    $passwordHash,
                     self::mNullableTrimmed($posted, 'mailbox'),
                     self::mNullableTrimmed($posted, 'email'),
                     self::mNullableTrimmed($posted, 'display_name'),
@@ -265,24 +285,13 @@ final class AdminUsersController extends AbstractController
                     self::mBool($posted, 'deleted'),
                     self::mNullableTrimmed($posted, 'created_at'),
                     self::mNullableTrimmed($posted, 'last_access'),
+                    $evict,
                 );
                 $r->drainTo($this->collector);
 
-                // Zero failed attempts also lifts a running lockout: that is how
-                // an admin unlocks an account before its cooldown ends.
-                if ($r->isOk() && self::mInt($posted, 'login_attempts', 0) === 0) {
-                    $this->userRepo->setLockout($hexId, null)->drainTo($this->collector);
-                }
-
-                // Apply password change separately if requested.
-                if ($r->isOk() && $rawPassword !== '') {
-                    $pwResult = $hashIt
-                        ? $this->userService->adminSetPassword($hexId, $rawPassword)
-                        : $this->userService->adminSetPasswordHash($hexId, $rawPassword);
-                    $pwResult->drainTo($this->collector);
-                    if (!$pwResult->isOk()) {
-                        $this->flash->set('error', $this->t->t('admin.users.password_failed'));
-                        return;
+                if ($r->isOk() && $passwordHash !== null) {
+                    if ($evict) {
+                        $this->userService->keepOwnSession($hexId);
                     }
                     $this->audit->log('user.password', "user:{$hexId}")->drainTo($this->collector);
                 }
