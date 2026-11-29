@@ -1,0 +1,55 @@
+<h2>{{lbl_heading}}</h2>
+<p>{{lbl_intro}}</p>
+<p><small>{{rules}}</small></p>
+
+<p><strong>{{standing}}</strong></p>
+{{#can_invite}}
+<form method="POST" action="{{form_action}}">
+    <input type="hidden" name="prg_id" value="{{prg_id}}">
+    <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+    <input type="hidden" name="action" value="create">
+    <p>
+        <label for="invite_note">{{lbl_note}}:</label>
+        <input type="text" name="note" id="invite_note" class="input" maxlength="255" autocomplete="off" aria-describedby="invite_note_hint">
+        <small id="invite_note_hint">{{lbl_note_hint}}</small>
+    </p>
+    <p><input type="submit" value="{{lbl_create}}" class="input"></p>
+</form>
+{{/can_invite}}
+
+<h3>{{lbl_existing}}</h3>
+{{^has_invites}}<p><em>{{lbl_none}}</em></p>{{/has_invites}}
+{{#has_invites}}
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{lbl_existing}}">
+<table class="table">
+  <thead><tr>
+    <th class="tl">{{lbl_code}}</th>
+    <th class="tl">{{lbl_note}}</th>
+    <th class="tl">{{lbl_status}}</th>
+    <th class="tl">{{lbl_created}}</th>
+    <th></th>
+  </tr></thead>
+  <tbody>
+  {{#invites}}
+  <tr>
+    <td><code class="break-all">{{code}}</code></td>
+    <td>{{note}}</td>
+    <td>{{status}}</td>
+    <td>{{created_at}}</td>
+    <td>
+      {{^is_used}}
+      <form class="inline" method="POST" action="{{form_action}}">
+        <input type="hidden" name="prg_id" value="{{prg_id}}">
+        <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+        <input type="hidden" name="action" value="revoke">
+        <input type="hidden" name="id"     value="{{id}}">
+        <button type="submit" class="input">{{lbl_revoke}}</button>
+      </form>
+      {{/is_used}}
+    </td>
+  </tr>
+  {{/invites}}
+  </tbody>
+</table>
+</div>
+{{/has_invites}}

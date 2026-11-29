@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace AstrX\Admin\Controller;
 
+use AstrX\Admin\AuditLogger;
 use AstrX\Auth\Gate;
+use AstrX\Config\ConfigWriter;
 use AstrX\Csrf\CsrfHandler;
 use AstrX\Http\Request;
 use AstrX\I18n\Translator;
@@ -15,6 +17,7 @@ use AstrX\Routing\UrlGenerator;
 use AstrX\Session\FlashBag;
 use AstrX\Session\PrgHandler;
 use AstrX\Template\TemplateVars;
+use AstrX\User\UserRepository;
 use AstrX\User\UserSession;
 use AstrX\Kernel\AbstractController;
 use AstrX\Admin\AdminPermission;
@@ -28,6 +31,14 @@ use AstrX\Admin\AdminPermission;
  * re-gated on ADMIN_CONFIG_ACCESS — issuing an invite grants site access, so a
  * view-only moderator must not be able to mint them. Mirrors AdminContent
  * controller's ADMIN_PAGES re-gate under a weaker entry gate.
+ *
+ * The page also holds the invitation settings (sign-up by invite only, and
+ * whether and how members may invite), and the invitation tree: who invited
+ * whom. The tree opens at the accounts nobody invited, a few levels deep; a
+ * name opens the tree at that account, with the chain of inviters above it
+ * (?who=<id>), and the search box finds an account by username.
+ *
+ * @phpstan-import-type TreeNode from InviteService
  */
 final class AdminInvitesController extends AbstractController
 {
@@ -35,6 +46,12 @@ final class AdminInvitesController extends AbstractController
 
     /** Upper bound on codes minted per request; also drives the number input. */
     private const int MAX_BATCH = 50;
+
+    /** Levels of the tree shown below the accounts it opens at. */
+    private const int TREE_DEPTH = 3;
+
+    /** The most rows of the tree shown at once; past this, names link on. */
+    private const int TREE_ROWS = 500;
 
     public function __construct(
         DiagnosticsCollector                    $collector,
@@ -49,6 +66,9 @@ final class AdminInvitesController extends AbstractController
         private readonly FlashBag               $flash,
         private readonly UserSession            $session,
         private readonly Page                   $page,
+        private readonly ConfigWriter           $writer,
+        private readonly AuditLogger            $audit,
+        private readonly UserRepository         $users,
     ) {
         parent::__construct($collector);
     }
@@ -89,9 +109,10 @@ final class AdminInvitesController extends AbstractController
         }
 
         return match (self::mStr($posted, 'action', '')) {
-            'create' => $this->create($posted),
-            'revoke' => $this->revoke($posted),
-            default  => '',
+            'create'   => $this->create($posted),
+            'revoke'   => $this->revoke($posted),
+            'settings' => $this->saveSettings($posted),
+            default    => '',
         };
     }
 
@@ -140,6 +161,132 @@ final class AdminInvitesController extends AbstractController
         return '';
     }
 
+    /** @param array<string,mixed> $posted */
+    private function saveSettings(array $posted): string
+    {
+        $num = static fn (string $key, int $max): ?int =>
+            ($v = filter_var(self::mStr($posted, $key, ''), FILTER_VALIDATE_INT)) !== false && $v >= 0 && $v <= $max ? $v : null;
+        $age      = $num('user_invite_min_age_days', 3650);
+        $limit    = $num('user_invite_limit', 10000);
+        $cooldown = $num('user_invite_cooldown_hours', 87600);
+        if ($age === null || $limit === null || $cooldown === null) {
+            $this->flash->set('error', $this->t->t('invite.settings.bad_number'));
+            return '';
+        }
+        $saved = $this->writer->write('User', ['Invite' => [
+            'require_invite'             => self::mBool($posted, 'require_invite'),
+            'users_can_invite'           => self::mBool($posted, 'users_can_invite'),
+            'user_invite_min_age_days'   => $age,
+            'user_invite_limit'          => $limit,
+            'user_invite_cooldown_hours' => $cooldown,
+        ]])->drainTo($this->collector);
+        if (!$saved->isOk()) {
+            $this->flash->set('error', $this->t->t('invite.settings.save_failed'));
+            return '';
+        }
+        $this->flash->set('success', $this->t->t('invite.settings.saved'));
+        $this->audit->log('config.save', 'User.config.php / Invite')->drainTo($this->collector);
+        return '';
+    }
+
+    /**
+     * The invitation tree, as rows for the template: each account with the
+     * tree lines before it ("├─", "│"…), a link that opens the tree at it,
+     * and how many it invited. Opened at ?who=<id>, or at an account found by
+     * ?find=<username>, it starts with the chain of inviters above it.
+     */
+    private function buildTree(string $selfUrl, string $slug): void
+    {
+        $tree = $this->service->tree()->drainTo($this->collector);
+        $data = $tree->isOk() ? $tree->unwrap() : ['nodes' => [], 'roots' => []];
+        $nodes = $data['nodes'];
+
+        $q    = $this->request->query();
+        $who  = strtolower(is_scalar($v = $q->get('who')) ? (string) $v : '');
+        $find = trim(is_scalar($v = $q->get('find')) ? (string) $v : '');
+        $note = '';
+        if ($find !== '') {
+            $user = $this->users->findByUsername($find)->drainTo($this->collector);
+            $row  = $user->isOk() ? $user->unwrap() : null;
+            $who  = is_array($row) && is_string($row['id'] ?? null) ? $row['id'] : '';
+            if ($who === '') {
+                $note = $this->t->t('invite.tree.no_such_user');
+            }
+        }
+        if ($who !== '' && !isset($nodes[$who])) {
+            $note = $note !== '' ? $note : $this->t->t('invite.tree.not_in_tree');
+            $who  = '';
+        }
+
+        $link = fn (string $id): string => $this->urlGen->toPage($slug, ['who' => $id]);
+        $name = fn (string $id): string => ($nodes[$id]['name'] ?? '') !== '' ? $nodes[$id]['name'] : $this->t->t('invite.deleted_account');
+
+        $chain = [];
+        if ($who !== '') {
+            foreach (InviteService::chainOf($nodes, $who) as $id) {
+                $chain[] = ['name' => $name($id), 'url' => $link($id), 'current' => $id === $who];
+            }
+        }
+
+        $rows  = [];
+        $starts = $who !== '' ? [$who] : $data['roots'];
+        $count = count($starts);
+        foreach ($starts as $i => $id) {
+            $this->treeRows($nodes, $id, '', $i === $count - 1, 0, $rows, $link, $name);
+        }
+
+        $this->ctx->set('tree_rows',     $rows);
+        $this->ctx->set('has_tree',      $rows !== []);
+        $this->ctx->set('tree_chain',    $chain);
+        $this->ctx->set('has_chain',     count($chain) > 0);
+        $this->ctx->set('tree_note',     $note);
+        $this->ctx->set('tree_find',     $find);
+        $this->ctx->set('tree_focused',  $who !== '');
+        $this->ctx->set('tree_all_url',  $selfUrl);
+        $this->ctx->set('tree_edit_url', $who !== ''
+            ? $this->urlGen->toPage($this->t->t('WORDING_ADMIN_USERS'), ['edit' => $who]) : '');
+        $this->ctx->set('tree_truncated', count($rows) >= self::TREE_ROWS);
+    }
+
+    /**
+     * One account's rows, then its invitees', depth-first.
+     *
+     * @param array<string,TreeNode>       $nodes
+     * @param list<array<string,mixed>>    $rows
+     * @param \Closure(string): string     $link
+     * @param \Closure(string): string     $name
+     */
+    private function treeRows(
+        array $nodes, string $id, string $indent, bool $last, int $depth,
+        array &$rows, \Closure $link, \Closure $name,
+    ): void {
+        if (count($rows) >= self::TREE_ROWS) {
+            return;
+        }
+        $children = $nodes[$id]['children'] ?? [];
+        // The accounts the tree opens at stand at the margin; below them each
+        // row hangs from the one above.
+        // Non-breaking spaces, so HTML keeps the indentation as it is.
+        $lead = ($depth === 0) ? '' : ($last ? "└─\u{a0}" : "├─\u{a0}");
+        $hidden = $depth >= self::TREE_DEPTH && $children !== [];
+        $rows[] = [
+            'prefix'  => $indent . $lead,
+            'name'    => $name($id),
+            'url'     => $link($id),
+            'count'   => count($children),
+            'invited' => $children !== [],
+            'more'    => $hidden,
+        ];
+        if ($hidden) {
+            return;
+        }
+        $next  = $depth === 0 ? '' : $indent . ($last ? "\u{a0}\u{a0}\u{a0}" : "│\u{a0}\u{a0}");
+        $n     = count($children);
+        foreach ($children as $i => $child) {
+            $this->treeRows($nodes, $child, $next, $i === $n - 1, $depth + 1, $rows, $link, $name);
+        }
+    }
+
     private function buildContext(string $selfUrl): void
     {
         $r    = $this->service->list()->drainTo($this->collector);
@@ -154,6 +301,10 @@ final class AdminInvitesController extends AbstractController
                 'created_at'   => $row['created_at'],
                 'used_at'      => $row['used_at'] ?? '',
                 'is_used'      => $used,
+                'created_by'   => $row['created_by_name'],
+                'created_by_url' => $row['created_by'] !== '' ? $this->urlGen->toPage($this->slug(), ['who' => $row['created_by']]) : '',
+                'used_by'      => $used ? ($row['used_by_name'] !== '' ? $row['used_by_name'] : $this->t->t('invite.deleted_account')) : '',
+                'used_by_url'  => $row['used_by'] !== '' ? $this->urlGen->toPage($this->slug(), ['who' => $row['used_by']]) : '',
                 'status_label' => $used
                     ? $this->t->t('invite.status.used')
                     : $this->t->t('invite.status.available'),
@@ -164,11 +315,27 @@ final class AdminInvitesController extends AbstractController
         $this->ctx->set('count_default', 5);
         $this->ctx->set('count_max',     self::MAX_BATCH);
 
+        $policy = $this->service->policy();
+        $this->ctx->set('cfg_require_invite',   $this->service->requireInvite());
+        $this->ctx->set('cfg_users_can_invite', $policy['enabled']);
+        $this->ctx->set('cfg_min_age_days',     $policy['min_age_days']);
+        $this->ctx->set('cfg_limit',            $policy['limit']);
+        $this->ctx->set('cfg_cooldown_hours',   $policy['cooldown_hours']);
+
+        $this->buildTree($selfUrl, $this->slug());
+
         $this->ctx->set('form_action', $selfUrl);
         $this->ctx->set('csrf_token',  $this->csrf->generate(self::FORM));
         $this->ctx->set('prg_id',      $this->prg->createId($selfUrl));
 
         $this->setLabels();
+    }
+
+    private function slug(): string
+    {
+        return $this->page->i18n
+            ? $this->t->t($this->page->urlId, fallback: $this->page->urlId)
+            : $this->page->urlId;
     }
 
     private function setLabels(): void
@@ -188,6 +355,28 @@ final class AdminInvitesController extends AbstractController
             'lbl_status'        => 'invite.admin.status',
             'lbl_created'       => 'invite.admin.created_at',
             'lbl_revoke'        => 'invite.admin.revoke',
+            'lbl_created_by'    => 'invite.admin.created_by',
+            'lbl_used_by'       => 'invite.admin.used_by',
+            'lbl_settings'      => 'invite.settings.heading',
+            'lbl_require'       => 'invite.settings.require_invite',
+            'lbl_users_can'     => 'invite.settings.users_can_invite',
+            'lbl_min_age'       => 'invite.settings.min_age_days',
+            'lbl_min_age_hint'  => 'invite.settings.min_age_hint',
+            'lbl_limit'         => 'invite.settings.limit',
+            'lbl_limit_hint'    => 'invite.settings.limit_hint',
+            'lbl_cooldown'      => 'invite.settings.cooldown_hours',
+            'lbl_cooldown_hint' => 'invite.settings.cooldown_hint',
+            'lbl_save'          => 'invite.settings.save',
+            'lbl_tree'          => 'invite.tree.heading',
+            'lbl_tree_intro'    => 'invite.tree.intro',
+            'lbl_tree_find'     => 'invite.tree.find',
+            'lbl_tree_go'       => 'invite.tree.go',
+            'lbl_tree_all'      => 'invite.tree.all',
+            'lbl_tree_chain'    => 'invite.tree.chain',
+            'lbl_tree_edit'     => 'invite.tree.edit',
+            'lbl_tree_empty'    => 'invite.tree.empty',
+            'lbl_tree_more'     => 'invite.tree.more',
+            'lbl_tree_truncated'=> 'invite.tree.truncated',
         ] as $ctxKey => $tKey) {
             $this->ctx->set($ctxKey, $this->t->t($tKey));
         }

@@ -23,6 +23,49 @@
   <p><button type="submit" class="input">{{lbl_create}}</button></p>
 </form>
 
+{{! ── Settings ───────────────────────────────────────────────────────────── }}
+<h3>{{lbl_settings}}</h3>
+<form method="POST" action="{{form_action}}">
+  <input type="hidden" name="prg_id" value="{{prg_id}}">
+  <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+  {{&sid_input}}
+  <input type="hidden" name="action" value="settings">
+  <p><label><input type="checkbox" name="require_invite" value="1"{{#cfg_require_invite}} checked{{/cfg_require_invite}}> {{lbl_require}}</label></p>
+  <p><label><input type="checkbox" name="users_can_invite" value="1"{{#cfg_users_can_invite}} checked{{/cfg_users_can_invite}}> {{lbl_users_can}}</label></p>
+  <p><label>{{lbl_min_age}} <input type="number" name="user_invite_min_age_days" value="{{cfg_min_age_days}}" min="0" max="3650" step="1" class="input w5"></label>
+     <small>{{lbl_min_age_hint}}</small></p>
+  <p><label>{{lbl_limit}} <input type="number" name="user_invite_limit" value="{{cfg_limit}}" min="0" max="10000" step="1" class="input w5"></label>
+     <small>{{lbl_limit_hint}}</small></p>
+  <p><label>{{lbl_cooldown}} <input type="number" name="user_invite_cooldown_hours" value="{{cfg_cooldown_hours}}" min="0" max="87600" step="1" class="input w5"></label>
+     <small>{{lbl_cooldown_hint}}</small></p>
+  <p><button type="submit" class="input">{{lbl_save}}</button></p>
+</form>
+
+{{! ── The invitation tree ─────────────────────────────────────────────────── }}
+<h3 id="tree">{{lbl_tree}}</h3>
+<p>{{lbl_tree_intro}}</p>
+<form method="get" action="{{tree_all_url}}">
+  {{#route_fields}}<input type="hidden" name="{{name}}" value="{{value}}">{{/route_fields}}
+  {{&sid_input}}
+  <p><label>{{lbl_tree_find}} <input type="text" name="find" value="{{tree_find}}" class="input" autocomplete="off"></label>
+     <button type="submit" class="input">{{lbl_tree_go}}</button>
+     {{#tree_focused}}<a href="{{tree_all_url}}#tree">{{lbl_tree_all}}</a>{{/tree_focused}}</p>
+</form>
+{{#tree_note}}<p><em>{{tree_note}}</em></p>{{/tree_note}}
+{{#has_chain}}
+<p>{{lbl_tree_chain}}
+  {{#tree_chain}}{{^current}}<a href="{{url}}#tree">{{name}}</a> →{{/current}}{{#current}}<strong>{{name}}</strong>{{/current}} {{/tree_chain}}
+  · <a href="{{tree_edit_url}}">{{lbl_tree_edit}}</a></p>
+{{/has_chain}}
+{{^has_tree}}<p><em>{{lbl_tree_empty}}</em></p>{{/has_tree}}
+{{#has_tree}}
+<div class="table-scroll invite-tree" tabindex="0" role="region" aria-label="{{lbl_tree}}">
+  {{#tree_rows}}<div><code>{{prefix}}</code><a href="{{url}}#tree">{{name}}</a>{{#invited}} ({{count}}){{/invited}}{{#more}} <a href="{{url}}#tree">{{lbl_tree_more}}</a>{{/more}}</div>
+  {{/tree_rows}}
+</div>
+{{#tree_truncated}}<p><small>{{lbl_tree_truncated}}</small></p>{{/tree_truncated}}
+{{/has_tree}}
+
 {{! ── Existing invites ───────────────────────────────────────────────────── }}
 <h3>{{lbl_existing}}</h3>
 {{^has_invites}}<p><em>{{lbl_none}}</em></p>{{/has_invites}}
@@ -32,6 +75,8 @@
     <th class="tl">{{lbl_code}}</th>
     <th class="tl">{{lbl_note}}</th>
     <th class="tl">{{lbl_status}}</th>
+    <th class="tl">{{lbl_created_by}}</th>
+    <th class="tl">{{lbl_used_by}}</th>
     <th class="tl">{{lbl_created}}</th>
     <th></th>
   </tr></thead>
@@ -41,6 +86,8 @@
     <td><code>{{code}}</code></td>
     <td>{{note}}</td>
     <td>{{status_label}}</td>
+    <td>{{#created_by_url}}<a href="{{created_by_url}}#tree">{{created_by}}</a>{{/created_by_url}}</td>
+    <td>{{#used_by_url}}<a href="{{used_by_url}}#tree">{{used_by}}</a>{{/used_by_url}}</td>
     <td>{{created_at}}</td>
     <td>
       {{^is_used}}

@@ -119,6 +119,15 @@ return [
     // RegisterConsent above) so it needs no #[InjectConfig] setter.
     'Invite' => [
         'require_invite' => false,
+        // Members' invites (Admin → Invitations, Settings). Off by default.
+        // When on, every member has an "Invitations" page in their user menu.
+        'users_can_invite' => false,
+        // How old an account must be before it can invite, in days; 0 = at once.
+        'user_invite_min_age_days' => 7,
+        // How many codes a member can hold, used or not; 0 = no limit.
+        'user_invite_limit' => 5,
+        // The wait between two codes of one member, in hours; 0 = none.
+        'user_invite_cooldown_hours' => 24,
     ],
 
     'AvatarService' => [

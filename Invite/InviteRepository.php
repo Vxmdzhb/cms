@@ -24,7 +24,12 @@ use PDOException;
  * User ids are 32-char lowercase hex (bin2hex(random_bytes(16))); they are stored
  * as BINARY(16) via UNHEX() and never interpolated into SQL.
  *
- * @phpstan-type InviteRow array{id:int,code:string,note:string,created_at:string,used_at:?string,status:string}
+ * The table also records who invited whom: `created_by` minted the code and
+ * `used_by` signed up with it. Followed from user to user, those two columns
+ * are the invitation tree (edges(), inviterOf()).
+ *
+ * @phpstan-type InviteRow array{id:int,code:string,note:string,created_at:string,used_at:?string,status:string,created_by:string,created_by_name:string,used_by:string,used_by_name:string}
+ * @phpstan-type InviteEdge array{inviter:string,inviter_name:string,invitee:string,invitee_name:string,used_at:string}
  */
 final class InviteRepository
 {
@@ -65,28 +70,8 @@ final class InviteRepository
     public function all(): Result
     {
         try {
-            $stmt = $this->pdo->query(
-                'SELECT `id`, `code`, `note`, `created_at`, `used_at`
-                   FROM `invite`
-                  ORDER BY `created_at` DESC, `id` DESC'
-            );
-            $out = [];
-            if ($stmt !== false) {
-                /** @var array<string,mixed> $r */
-                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
-                    $usedAt = (isset($r['used_at']) && is_scalar($r['used_at'])) ? (string) $r['used_at'] : null;
-                    $used   = $usedAt !== null && $usedAt !== '';
-                    $out[]  = [
-                        'id'         => $this->i($r['id'] ?? null),
-                        'code'       => $this->s($r['code'] ?? null),
-                        'note'       => $this->s($r['note'] ?? null),
-                        'created_at' => $this->s($r['created_at'] ?? null),
-                        'used_at'    => $used ? $usedAt : null,
-                        'status'     => $used ? 'used' : 'available',
-                    ];
-                }
-            }
-            return Result::ok($out);
+            $stmt = $this->pdo->query(self::ROWS . ' ORDER BY i.`created_at` DESC, i.`id` DESC');
+            return Result::ok($this->rows($stmt === false ? [] : $stmt->fetchAll(PDO::FETCH_ASSOC)));
         } catch (PDOException $e) {
             return Result::err([], $this->diag($e));
         }
@@ -199,6 +184,175 @@ final class InviteRepository
         } catch (PDOException $e) {
             return Result::err(false, $this->diag($e));
         }
+    }
+
+    /** Invites with their issuer's and user's ids and usernames. */
+    private const string ROWS =
+        'SELECT i.`id`, i.`code`, i.`note`, i.`created_at`, i.`used_at`,
+                LOWER(HEX(i.`created_by`)) AS created_by, cb.`username` AS created_by_name,
+                LOWER(HEX(i.`used_by`))    AS used_by,    ub.`username` AS used_by_name
+           FROM `invite` i
+           LEFT JOIN `user` cb ON cb.`id` = i.`created_by`
+           LEFT JOIN `user` ub ON ub.`id` = i.`used_by`';
+
+    /**
+     * The invites one user minted, newest first.
+     *
+     * @return Result<list<InviteRow>>
+     */
+    public function byCreator(string $userHexId): Result
+    {
+        if (!$this->isHex32($userHexId)) {
+            return Result::ok([]);
+        }
+        try {
+            $stmt = $this->pdo->prepare(self::ROWS . ' WHERE i.`created_by` = UNHEX(:u) ORDER BY i.`created_at` DESC, i.`id` DESC');
+            $stmt->execute([':u' => $userHexId]);
+            return Result::ok($this->rows($stmt->fetchAll(PDO::FETCH_ASSOC)));
+        } catch (PDOException $e) {
+            return Result::err([], $this->diag($e));
+        }
+    }
+
+    /**
+     * How many invites a user has minted and still has (used or not), and when
+     * the newest was minted (unix seconds, null for none). Run inside
+     * createForUser()'s transaction, after the user's row is locked.
+     *
+     * @return Result<array{count:int,last:?int}>
+     */
+    public function creatorStats(string $userHexId): Result
+    {
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT COUNT(*) AS n, UNIX_TIMESTAMP(MAX(`created_at`)) AS last
+                   FROM `invite` WHERE `created_by` = UNHEX(:u)'
+            );
+            $stmt->execute([':u' => $userHexId]);
+            $row  = $stmt->fetch(PDO::FETCH_ASSOC);
+            $row  = is_array($row) ? $row : [];
+            $last = $row['last'] ?? null;
+            return Result::ok([
+                'count' => $this->i($row['n'] ?? null),
+                'last'  => is_numeric($last) ? (int) $last : null,
+            ]);
+        } catch (PDOException $e) {
+            return Result::err(['count' => 0, 'last' => null], $this->diag($e));
+        }
+    }
+
+    /**
+     * Revoke an unused invite the user minted themselves. True only when a row
+     * was removed.
+     *
+     * @return Result<bool>
+     */
+    public function revokeOwn(int $id, string $userHexId): Result
+    {
+        if (!$this->isHex32($userHexId)) {
+            return Result::ok(false);
+        }
+        try {
+            $stmt = $this->pdo->prepare(
+                'DELETE FROM `invite` WHERE `id` = :i AND `created_by` = UNHEX(:u) AND `used_at` IS NULL'
+            );
+            $stmt->execute([':i' => $id, ':u' => $userHexId]);
+            return Result::ok($stmt->rowCount() > 0);
+        } catch (PDOException $e) {
+            return Result::err(false, $this->diag($e));
+        }
+    }
+
+    /**
+     * Every "X invited Y": the used invites with both ends known, oldest
+     * first. A deleted account keeps its edges with an empty name.
+     *
+     * @return Result<list<InviteEdge>>
+     */
+    public function edges(): Result
+    {
+        try {
+            $stmt = $this->pdo->query(
+                'SELECT LOWER(HEX(i.`created_by`)) AS inviter, cb.`username` AS inviter_name,
+                        LOWER(HEX(i.`used_by`))    AS invitee, ub.`username` AS invitee_name,
+                        i.`used_at`
+                   FROM `invite` i
+                   LEFT JOIN `user` cb ON cb.`id` = i.`created_by`
+                   LEFT JOIN `user` ub ON ub.`id` = i.`used_by`
+                  WHERE i.`created_by` IS NOT NULL AND i.`used_by` IS NOT NULL
+                  ORDER BY i.`used_at` ASC, i.`id` ASC'
+            );
+            $out = [];
+            /** @var array<string,mixed> $r */
+            foreach (($stmt === false ? [] : $stmt->fetchAll(PDO::FETCH_ASSOC)) as $r) {
+                $out[] = [
+                    'inviter'      => $this->s($r['inviter'] ?? null),
+                    'inviter_name' => $this->s($r['inviter_name'] ?? null),
+                    'invitee'      => $this->s($r['invitee'] ?? null),
+                    'invitee_name' => $this->s($r['invitee_name'] ?? null),
+                    'used_at'      => $this->s($r['used_at'] ?? null),
+                ];
+            }
+            return Result::ok($out);
+        } catch (PDOException $e) {
+            return Result::err([], $this->diag($e));
+        }
+    }
+
+    /**
+     * Lock a user's row for the rest of the transaction, so that two invite
+     * requests of the same user are counted one after the other. Gives the
+     * account's creation time, or null when there is no such (live) account.
+     *
+     * @return Result<array{created:int}|null>
+     */
+    public function lockUser(string $userHexId): Result
+    {
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT UNIX_TIMESTAMP(`created_at`) AS created FROM `user`
+                  WHERE `id` = UNHEX(:u) AND `deleted` = 0 FOR UPDATE'
+            );
+            $stmt->execute([':u' => $userHexId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return Result::ok(is_array($row) ? ['created' => $this->i($row['created'] ?? null)] : null);
+        } catch (PDOException $e) {
+            return Result::err(null, $this->diag($e));
+        }
+    }
+
+    public function pdo(): PDO
+    {
+        return $this->pdo;
+    }
+
+    /**
+     * @param array<mixed> $rows
+     * @return list<InviteRow>
+     */
+    private function rows(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $r) {
+            if (!is_array($r)) {
+                continue;
+            }
+            $usedAt = (isset($r['used_at']) && is_scalar($r['used_at'])) ? (string) $r['used_at'] : null;
+            $used   = $usedAt !== null && $usedAt !== '';
+            $out[]  = [
+                'id'              => $this->i($r['id'] ?? null),
+                'code'            => $this->s($r['code'] ?? null),
+                'note'            => $this->s($r['note'] ?? null),
+                'created_at'      => $this->s($r['created_at'] ?? null),
+                'used_at'         => $used ? $usedAt : null,
+                'status'          => $used ? 'used' : 'available',
+                'created_by'      => $this->s($r['created_by'] ?? null),
+                'created_by_name' => $this->s($r['created_by_name'] ?? null),
+                'used_by'         => $this->s($r['used_by'] ?? null),
+                'used_by_name'    => $this->s($r['used_by_name'] ?? null),
+            ];
+        }
+        return $out;
     }
 
     // -------------------------------------------------------------------------

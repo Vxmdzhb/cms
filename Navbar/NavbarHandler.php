@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace AstrX\Navbar;
 
+use AstrX\Config\Config;
 use AstrX\I18n\Translator;
 use AstrX\Module\ModuleRegistry;
 use AstrX\Routing\UrlGenerator;
@@ -29,14 +30,26 @@ use PDO;
  * having to nest every subpage in the page-closure tree. A module can also put
  * one of its pages under another section's entry (manifest `nav_section`: the
  * torrent search page lights Search).
+ *
+ * Some core pages exist only while a setting is on (SWITCHED_PAGES); their
+ * entries are left out while it is off, as a disabled module's are.
  */
 final class NavbarHandler
 {
+    /**
+     * Pages that answer only while a setting is on: file_name => [section, key].
+     * The page itself says 404 while it is off; the navbar must not link it.
+     */
+    private const array SWITCHED_PAGES = [
+        'user_invites' => ['Invite', 'users_can_invite'],
+    ];
+
     public function __construct(
         private readonly PDO            $pdo,
         private readonly Translator     $translator,
         private readonly UrlGenerator   $urlGenerator,
         private readonly ModuleRegistry $registry,
+        private readonly Config         $config,
     ) {}
 
     /**
@@ -65,7 +78,7 @@ final class NavbarHandler
         foreach ($pins as $pin) {
             foreach ($pin as $row) {
                 /** @var array<string,mixed> $row */
-                if ($this->pointsAtDisabledModule($row, $disabledPageIds)) {
+                if ($this->pointsAtDisabledModule($row, $disabledPageIds) || $this->pointsAtSwitchedOffPage($row)) {
                     continue;
                 }
                 $entries[] = $this->buildEntry($row, $ancestorIds, $currentFileName, $section);
@@ -121,6 +134,17 @@ final class NavbarHandler
         }
         $pageId = is_int($row['page_id'] ?? null) ? $row['page_id'] : 0;
         return isset($disabledPageIds[$pageId]);
+    }
+
+    /** @param array<string,mixed> $row */
+    private function pointsAtSwitchedOffPage(array $row): bool
+    {
+        $file = is_string($row['page_file_name'] ?? null) ? $row['page_file_name'] : '';
+        if (!(bool) $row['internal'] || !isset(self::SWITCHED_PAGES[$file])) {
+            return false;
+        }
+        [$section, $key] = self::SWITCHED_PAGES[$file];
+        return !$this->config->getConfigBool($section, $key, false);
     }
 
     // -------------------------------------------------------------------------
