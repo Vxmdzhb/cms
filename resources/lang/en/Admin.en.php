@@ -373,6 +373,7 @@ return [
     'admin.users.force_logout_help'    => 'End all of this user\'s active browser (cookie) sessions immediately. Does not delete the account or revoke API keys — revoke those separately.',
     'admin.users.force_logout_done'    => 'All of the user\'s sessions have been ended.',
     'admin.users.deletion_mode'        => 'Deletion mode',
+    'admin.users.missing_deletion_labels' => 'Some account deletion labels are missing in this language.',
     'admin.users.permission_denied' => 'You cannot modify this account.',
     'admin.users.promote_denied'    => 'You are not allowed to change this user\'s role.',
     'admin.users.display_name'      => 'Display name',

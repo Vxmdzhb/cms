@@ -666,9 +666,22 @@ final class AdminUsersController extends AbstractController
             $this->ctx->set('deletion_mode_help',           $this->t->t('deletion_mode_help'));
             $this->ctx->set('label_deletion_mode',          $this->t->t('admin.users.deletion_mode'));
             $this->ctx->set('deletion_mode_legend_heading', $this->t->t('deletion_mode_legend_heading'));
+            // A missing or empty translation falls back to the mode's own name,
+            // so no choice is ever blank, and one warning says what is missing.
+            $missing = false;
             foreach (['soft_redact', 'hard_redact', 'keep_visible', 'keep_suspended', 'full_delete'] as $mode) {
-                $this->ctx->set('deletion_mode_' . $mode,           $this->t->t('deletion_mode_' . $mode));
-                $this->ctx->set('deletion_mode_' . $mode . '_desc', $this->t->t('deletion_mode_' . $mode . '_desc'));
+                foreach (['deletion_mode_' . $mode, 'deletion_mode_' . $mode . '_desc'] as $entry) {
+                    $text = $this->t->t($entry, fallback: '');
+                    if (trim($text) === '') {
+                        $missing = true;
+                        $text = str_replace('_', ' ', $mode);
+                    }
+                    $this->ctx->set($entry, $text);
+                }
+            }
+            if ($missing) {
+                $this->flash->set('warning', $this->t->t('admin.users.missing_deletion_labels',
+                    fallback: 'Some account deletion labels are missing in this language.'));
             }
         }
 

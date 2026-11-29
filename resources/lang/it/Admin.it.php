@@ -616,6 +616,7 @@ return [
 
     // ---- Users — deletion mode ----------------------------------------------
     'admin.users.deletion_mode'        => 'Modalità di eliminazione',
+    'admin.users.missing_deletion_labels' => 'Alcune etichette delle modalità di eliminazione mancano in questa lingua.',
 
     // ---- Audit log ----------------------------------------------------------
     'admin.nav.audit_log'               => 'Registro di audit',
