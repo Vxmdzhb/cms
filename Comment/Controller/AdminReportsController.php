@@ -179,7 +179,11 @@ final class AdminReportsController extends AbstractController
         $list = [];
         foreach ($rows as $r) {
             $owner = $r['owner'];
-            $isLocal = $r['url'] !== '' && $r['url'][0] === '/';
+            $isLocal = $r['target_type'] !== 'result';
+            if ($r['target_type'] === 'comment' && $r['page_slug'] !== '') {
+                $page = $r['page_i18n'] ? $this->t->t($r['page_slug'], fallback: $r['page_slug']) : $r['page_slug'];
+                $r['url'] = $this->urlGen->toPage($page) . '#comment-' . $r['target_id'];
+            }
             if ($r['target_type'] === 'user' && $r['url'] === '' && $owner !== '') {
                 // A profile reported without a page to go back to: its own.
                 $r['url'] = $this->urlGen->toPage($this->t->t('WORDING_PROFILE', fallback: 'WORDING_PROFILE'), ['uid' => $owner]);

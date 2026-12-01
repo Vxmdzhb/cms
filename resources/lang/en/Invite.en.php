@@ -85,7 +85,7 @@ return [
     'invite.tree.ban_go'       => 'Ban',
     'invite.tree.ban_unconfirmed' => 'Nobody was banned: tick the box to confirm.',
     'invite.tree.ban_default_reason' => 'Banned from the invitation tree',
-    'invite.tree.ban_failed'   => 'Nobody was banned: the accounts could not be read.',
+    'invite.tree.ban_failed'   => 'The ban could not be completed. No account was changed.',
     'invite.tree.banned'       => '{count} account(s) banned, {skipped} skipped.',
 
     // ── Members' invitations ─────────────────────────────────────────────────

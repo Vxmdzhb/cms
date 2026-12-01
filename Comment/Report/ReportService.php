@@ -121,7 +121,8 @@ final class ReportService
                 return Result::err('too_many');
             }
         }
-        $url = $target['url'] !== '' ? $target['url'] : self::localPath($back);
+        // Local targets are resolved from their IDs when a moderator opens the queue.
+        $url = $target['url'];
         $added = $this->repo->add(
             $target['type'], $target['id'], $target['owner'], $url, $target['excerpt'],
             strtolower($reporterHex), $reason, self::cut(trim($note), 500),
@@ -188,7 +189,7 @@ final class ReportService
      */
     public static function localPath(string $path): string
     {
-        if ($path === '' || strlen($path) > 512 || $path[0] !== '/' || str_starts_with($path, '//')
+        if ($path === '' || strlen($path) > 512 || ($path[0] !== '/' && !preg_match('~^[a-zA-Z0-9_-]+\.php\?~', $path)) || str_starts_with($path, '//')
             || str_contains($path, '\\') || preg_match('/[\x00-\x1f\x7f]/', $path) === 1) {
             return '';
         }

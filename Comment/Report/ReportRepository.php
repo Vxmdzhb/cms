@@ -18,7 +18,7 @@ use PDOException;
  * the moderators decide once per target, for every open report on it.
  *
  * @phpstan-type QueueRow array{target_type:string,target_id:string,owner:string,owner_name:string,
- *     url:string,excerpt:string,reports:int,reasons:list<string>,notes:list<string>,
+ *     url:string,page_slug:string,page_i18n:bool,excerpt:string,reports:int,reasons:list<string>,notes:list<string>,
  *     reporters:list<string>,first_at:string,last_at:string,status:string,resolved_by_name:string,resolved_at:string}
  */
 final class ReportRepository
@@ -83,7 +83,8 @@ final class ReportRepository
             $stmt = $this->pdo->prepare(
                 "SELECT r.`target_type`, r.`target_id`,
                         LOWER(HEX(MAX(r.`target_owner`))) AS owner, MAX(o.`username`) AS owner_name,
-                        MAX(r.`target_url`) AS url, MAX(r.`excerpt`) AS excerpt,
+                        MAX(CASE WHEN r.`target_type` = 'result' THEN r.`target_url` ELSE '' END) AS url,
+                        MAX(p.`url_id`) AS page_slug, MAX(p.`i18n`) AS page_i18n, MAX(r.`excerpt`) AS excerpt,
                         COUNT(*) AS reports,
                         GROUP_CONCAT(DISTINCT r.`reason` ORDER BY r.`reason` SEPARATOR '\\n') AS reasons,
                         GROUP_CONCAT(NULLIF(r.`note`, '') ORDER BY r.`created_at` SEPARATOR '\\n') AS notes,
@@ -91,6 +92,8 @@ final class ReportRepository
                         MIN(r.`created_at`) AS first_at, MAX(r.`created_at`) AS last_at,
                         MAX(rb.`username`) AS resolved_by_name, MAX(r.`resolved_at`) AS resolved_at
                    FROM `report` r
+                   LEFT JOIN `comment` c ON r.`target_type` = 'comment' AND CAST(c.`id` AS CHAR) = r.`target_id`
+                   LEFT JOIN `page` p ON p.`id` = c.`page_id`
                    LEFT JOIN `user` o  ON o.`id`  = r.`target_owner`
                    LEFT JOIN `user` rp ON rp.`id` = r.`reporter_id`
                    LEFT JOIN `user` rb ON rb.`id` = r.`resolved_by`
@@ -109,6 +112,8 @@ final class ReportRepository
                     'target_id'        => $this->s($r['target_id'] ?? null),
                     'owner'            => $this->s($r['owner'] ?? null),
                     'owner_name'       => $this->s($r['owner_name'] ?? null),
+                    'page_slug'        => $this->s($r['page_slug'] ?? null),
+                    'page_i18n'        => in_array($r['page_i18n'] ?? null, [1, '1', true], true),
                     'url'              => $this->s($r['url'] ?? null),
                     'excerpt'          => $this->s($r['excerpt'] ?? null),
                     'reports'          => is_numeric($r['reports'] ?? null) ? (int) $r['reports'] : 0,

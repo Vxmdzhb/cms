@@ -84,7 +84,7 @@ return [
     'invite.tree.ban_go'       => 'Banna',
     'invite.tree.ban_unconfirmed' => 'Nessun ban: spunta la casella per confermare.',
     'invite.tree.ban_default_reason' => 'Bannato dall\'albero degli inviti',
-    'invite.tree.ban_failed'   => 'Nessun ban: impossibile leggere gli account.',
+    'invite.tree.ban_failed'   => 'Impossibile completare il blocco. Nessun account è stato modificato.',
     'invite.tree.banned'       => '{count} account bannati, {skipped} saltati.',
 
     // ── Inviti dei membri ────────────────────────────────────────────────────

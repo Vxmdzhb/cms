@@ -425,7 +425,7 @@ final class InviteRepository
         try {
             $marks = implode(',', array_fill(0, count($ids), 'UNHEX(?)'));
             $stmt  = $this->pdo->prepare(
-                "SELECT LOWER(HEX(`id`)) AS u, `type` FROM `user` WHERE `id` IN ({$marks})"
+                "SELECT LOWER(HEX(`id`)) AS u, `type` FROM `user` WHERE `id` IN ({$marks}) ORDER BY `id` FOR UPDATE"
             );
             $stmt->execute($ids);
             $out = [];

@@ -72,6 +72,7 @@ final class AdminInvitesController extends AbstractController
         private readonly Translator             $t,
         private readonly UrlGenerator           $urlGen,
         private readonly InviteService          $service,
+        private readonly \PDO                   $pdo,
         private readonly CsrfHandler            $csrf,
         private readonly PrgHandler             $prg,
         private readonly FlashBag               $flash,
@@ -261,33 +262,40 @@ final class AdminInvitesController extends AbstractController
             $reason = $this->t->t('invite.tree.ban_default_reason');
         }
 
-        $tree  = $this->service->tree()->drainTo($this->collector);
-        $nodes = $tree->isOk() ? $tree->unwrap()['nodes'] : [];
-        $reach = isset($nodes[$who]) ? InviteService::reachOf($nodes, $who, $scope) : [$who];
-        $groups = $this->service->groupsOf($reach)->drainTo($this->collector);
-        if (!$groups->isOk()) {
-            $this->flash->set('error', $this->t->t('invite.tree.ban_failed'));
-            return $back;
-        }
-        $me     = $this->session->userId();
+        $me = $this->session->userId();
         $banned = 0;
         $skipped = 0;
-        foreach ($reach as $id) {
-            $group = $groups->unwrap()[$id] ?? null;
-            if ($group === null) {
-                continue;  // deleted since
+        try {
+            $this->pdo->beginTransaction();
+            $tree = $this->service->tree()->drainTo($this->collector);
+            if (!$tree->isOk()) {
+                throw new \RuntimeException('Cannot read invitation tree');
             }
-            if ($id === $me || $group === UserGroup::ADMIN->value || $group === UserGroup::MOD->value) {
-                $skipped++;
-                continue;
+            $reach = InviteService::reachOf($tree->unwrap()['nodes'], $who, $scope);
+            $groups = $this->service->groupsOf($reach)->drainTo($this->collector);
+            if (!$groups->isOk()) {
+                throw new \RuntimeException('Cannot read account groups');
             }
-            $ban = $this->bans->banUser($id, $reason, BanlistRepository::ROUTE_PERMANENT)->drainTo($this->collector);
-            if (!$ban->isOk()) {
-                continue;
+            foreach ($reach as $id) {
+                $group = $groups->unwrap()[$id] ?? null;
+                if ($group === null || $id === $me || $group === UserGroup::ADMIN->value || $group === UserGroup::MOD->value) {
+                    $skipped++;
+                    continue;
+                }
+                if (!$this->bans->banUser($id, $reason, BanlistRepository::ROUTE_PERMANENT)->drainTo($this->collector)->isOk()
+                    || !$this->service->revokeUnusedBy($id)->drainTo($this->collector)->isOk()
+                    || !$this->users->bumpSessionEpoch($id)->drainTo($this->collector)->isOk()) {
+                    throw new \RuntimeException('Cannot complete account ban');
+                }
+                $banned++;
             }
-            $banned++;
-            $this->service->revokeUnusedBy($id)->drainTo($this->collector);
-            $this->users->bumpSessionEpoch($id)->drainTo($this->collector);
+            $this->pdo->commit();
+        } catch (\RuntimeException) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            $this->flash->set('error', $this->t->t('invite.tree.ban_failed'));
+            return $back;
         }
         $this->audit->log('invite.ban_' . $scope, $who, "{$banned} banned, {$skipped} skipped: {$reason}")
             ->drainTo($this->collector);
