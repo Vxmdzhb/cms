@@ -92,7 +92,9 @@ final class ReportRepository
                         MIN(r.`created_at`) AS first_at, MAX(r.`created_at`) AS last_at,
                         MAX(rb.`username`) AS resolved_by_name, MAX(r.`resolved_at`) AS resolved_at
                    FROM `report` r
-                   LEFT JOIN `comment` c ON r.`target_type` = 'comment' AND CAST(c.`id` AS CHAR) = r.`target_id`
+                   LEFT JOIN `comment` c ON c.`id` = CASE
+                       WHEN r.`target_type` = 'comment' AND r.`target_id` REGEXP '^[1-9][0-9]{0,9}$'
+                       THEN CAST(r.`target_id` AS UNSIGNED) END
                    LEFT JOIN `page` p ON p.`id` = c.`page_id`
                    LEFT JOIN `user` o  ON o.`id`  = r.`target_owner`
                    LEFT JOIN `user` rp ON rp.`id` = r.`reporter_id`
