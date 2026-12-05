@@ -595,7 +595,10 @@ return [
     'admin.config.captcha.service'     => 'Impostazioni token',
     'admin.config.captcha.renderer'    => 'Impostazioni del renderer',
     'admin.config.captcha.preview'     => 'Anteprima in tempo reale',
-    'admin.config.captcha.btn_preview' => 'Anteprima con le impostazioni correnti',
+    'admin.config.captcha.btn_preview' => 'Anteprima di queste impostazioni (non salvate)',
+    'admin.config.captcha.btn_regenerate' => 'Nuovo captcha',
+    'admin.config.captcha.btn_discard' => 'Scarta le impostazioni non salvate',
+    'admin.config.captcha.draft_notice' => 'Anteprima di impostazioni non salvate: salva le impostazioni del renderer per tenerle.',
 
     // ---- Config — Users section headings ------------------------------------
     'admin.config.users.heading'         => 'Configurazione utenti',

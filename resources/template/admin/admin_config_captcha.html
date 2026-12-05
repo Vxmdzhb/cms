@@ -1,12 +1,28 @@
 <h2>{{heading}}</h2>
 
 {{! ── Live Preview ────────────────────────────────────────────────────── }}
-<h3>{{section_preview}}</h3>
+<h3 id="captcha-preview">{{section_preview}}</h3>
+{{#previewing_draft}}<p><strong>{{draft_notice}}</strong></p>{{/previewing_draft}}
 <table>
   <tr>
     <th>{{preview_text}}</th>
     <td><img src="data:image/gif;base64,{{preview_image}}" alt="captcha preview"></td>
-    <!-- TODO refresh captcha btn + captcha in a frame -->
+    <td>
+      <form method="POST" class="inline">
+        <input type="hidden" name="prg_id"  value="{{prg_id}}">
+        <input type="hidden" name="_csrf"   value="{{csrf_token}}">
+        <input type="hidden" name="section" value="regenerate">
+        <input type="submit" value="{{btn_regenerate}}" class="input">
+      </form>
+      {{#previewing_draft}}
+      <form method="POST" class="inline">
+        <input type="hidden" name="prg_id"  value="{{prg_id}}">
+        <input type="hidden" name="_csrf"   value="{{csrf_token}}">
+        <input type="hidden" name="section" value="discard">
+        <input type="submit" value="{{btn_discard}}" class="input">
+      </form>
+      {{/previewing_draft}}
+    </td>
   </tr>
 </table>
 <hr>
@@ -136,41 +152,7 @@
 
     <tr><td colspan="2">
       <input type="submit" value="{{btn_save}}" class="input">
+      <button type="submit" name="preview" value="1" class="input">{{btn_preview}}</button>
     </td></tr>
   </table>
-</form>
-
-{{! Preview button: separate form that submits section=preview without saving }}
-<form class="inline" method="POST" id="preview-form">
-  <input type="hidden" name="prg_id"  value="{{prg_id}}">
-  <input type="hidden" name="_csrf"   value="{{csrf_token}}">
-  <input type="hidden" name="section" value="preview">
-  <input type="hidden" name="captcha_type"               value="{{cfg_captcha_type}}">
-  <input type="hidden" name="captcha_length"             value="{{cfg_captcha_length}}">
-  <input type="hidden" name="char_list"                  value="{{cfg_char_list}}">
-  <input type="hidden" name="image_width"                value="{{cfg_image_width}}">
-  <input type="hidden" name="image_height"               value="{{cfg_image_height}}">
-  <input type="hidden" name="background_color"           value="{{cfg_background_color}}">
-  <input type="hidden" name="text_color"                 value="{{cfg_text_color}}">
-  <input type="hidden" name="lines_color"                value="{{cfg_lines_color}}">
-  <input type="hidden" name="dots_color"                 value="{{cfg_dots_color}}">
-  <input type="hidden" name="lines_number"               value="{{cfg_lines_number}}">
-  <input type="hidden" name="dots_number"                value="{{cfg_dots_number}}">
-  <input type="hidden" name="font_file"                  value="{{cfg_font_file}}">
-  <input type="hidden" name="font_size"                  value="{{cfg_font_size}}">
-  <input type="hidden" name="font_min_angle"             value="{{cfg_font_min_angle}}">
-  <input type="hidden" name="font_max_angle"             value="{{cfg_font_max_angle}}">
-  <input type="hidden" name="font_min_distance"          value="{{cfg_font_min_distance}}">
-  <input type="hidden" name="font_max_distance"          value="{{cfg_font_max_distance}}">
-  <input type="hidden" name="font_x_border"              value="{{cfg_font_x_border}}">
-  <input type="hidden" name="font_y_border"              value="{{cfg_font_y_border}}">
-  <input type="hidden" name="trace_line_color"           value="{{cfg_trace_line_color}}">
-  <input type="hidden" name="non_captcha_char_number"    value="{{cfg_non_captcha_char_number}}">
-  <input type="hidden" name="max_rounds_number"          value="{{cfg_max_rounds_number}}">
-  <input type="hidden" name="text_color_random"          value="{{#cfg_text_color_random}}1{{/cfg_text_color_random}}">
-  <input type="hidden" name="lines_color_random"         value="{{#cfg_lines_color_random}}1{{/cfg_lines_color_random}}">
-  <input type="hidden" name="dots_color_random"          value="{{#cfg_dots_color_random}}1{{/cfg_dots_color_random}}">
-  <input type="hidden" name="lines_start_from_border"    value="{{#cfg_lines_start_from_border}}1{{/cfg_lines_start_from_border}}">
-  <input type="hidden" name="use_border_linear_randomness" value="{{#cfg_use_border_linear_randomness}}1{{/cfg_use_border_linear_randomness}}">
-  <input type="submit" value="{{btn_preview}}" class="input">
 </form>

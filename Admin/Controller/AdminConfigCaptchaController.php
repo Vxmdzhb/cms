@@ -30,20 +30,19 @@ use AstrX\Admin\AdminPermission;
  *   1. CaptchaService  — expiration (token TTL)
  *   2. CaptchaRenderer — all visual/difficulty settings
  *
- * Live preview: after loading the page, the template renders a live captcha
- * image using the CURRENT config so you can see the effect of changes.
- * The preview is regenerated on every page load (GET).
- *
- * A "preview only" POST action (section='preview') lets the template submit
- * temporary settings and re-render without saving — giving a real-time
- * preview before committing. The response redirects back with ?preview=1
- * and the preview image is stored in session flash.
+ * Live preview: the page shows a captcha drawn with the renderer settings,
+ * with a button to draw another. "Preview" in the renderer form draws it
+ * with the settings as they are in the form, unsaved: they are kept in the
+ * session as a draft, and the form shows them, until Save writes them or
+ * Discard drops them.
  *
  * Writes Captcha.config.php atomically.
  */
 final class AdminConfigCaptchaController extends AbstractController
 {
-    private const FORM = 'admin_config_captcha';
+    private const FORM  = 'admin_config_captcha';
+    /** Session key of the renderer settings being previewed, unsaved. */
+    private const DRAFT = '_captcha_draft';
 
     public function __construct(
         DiagnosticsCollector                   $collector,
@@ -82,8 +81,8 @@ final class AdminConfigCaptchaController extends AbstractController
         $prgToken = $this->request->query()->get($this->prg->tokenQueryKey());
         if (is_string($prgToken) && $prgToken !== '') {
             $section = $this->processForm($prgToken);
-            $qs = $section === 'preview' ? '?preview=1' : '';
-            Response::redirect($selfUrl . $qs)->send()->drainTo($this->collector);
+            $anchor  = in_array($section, ['preview', 'regenerate', 'discard'], true) ? '#captcha-preview' : '';
+            Response::redirect($selfUrl . $anchor)->send()->drainTo($this->collector);
             exit;
         }
 
@@ -93,7 +92,7 @@ final class AdminConfigCaptchaController extends AbstractController
 
     // =========================================================================
 
-    /** Returns the section name so handle() knows whether to append ?preview=1 */
+    /** Returns the section name, so handle() can send a preview back to it. */
     private function processForm(string $prgToken): string
     {
         $posted     = $this->prg->pull($prgToken) ?? [];
@@ -105,11 +104,20 @@ final class AdminConfigCaptchaController extends AbstractController
 
         $section = self::mStr($posted, 'section', '');
 
-        if ($section === 'preview') {
-            // Render a preview image with the posted settings WITHOUT saving.
-            $previewB64 = $this->renderWithSettings($posted);
-            $_SESSION['_captcha_preview'] = $previewB64;
+        // "Preview" in the renderer form: keep the form's settings, unsaved.
+        if ($section === 'renderer' && self::mBool($posted, 'preview')) {
+            $_SESSION[self::DRAFT] = $this->rendererArrayFrom($posted);
             return 'preview';
+        }
+        if ($section === 'regenerate') {
+            return 'regenerate';   // the page draws a new one on the way back
+        }
+        if ($section === 'discard') {
+            unset($_SESSION[self::DRAFT]);
+            return 'discard';
+        }
+        if ($section === 'renderer') {
+            unset($_SESSION[self::DRAFT]);   // saved now: no longer a draft
         }
 
         $result = match ($section) {
@@ -160,13 +168,12 @@ final class AdminConfigCaptchaController extends AbstractController
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     /**
-     * Render a preview captcha using values from a posted form array.
-     * Applies the settings to a fresh CaptchaRenderer clone, renders, returns base64.
-     * @param array<string, mixed> $p
+     * Render a preview captcha with renderer settings (as rendererArrayFrom()
+     * makes them), on a clone of the renderer; returns the image as base64.
+     * @param array<string, mixed> $cfg
      */
-    private function renderWithSettings(array $p): string
+    private function renderWithSettings(array $cfg, string $text): string
     {
-        $cfg      = $this->rendererArrayFrom($p);
         $renderer = clone $this->renderer;
 
         // Apply each config key to the renderer using the Config mechanism.
@@ -182,9 +189,6 @@ final class AdminConfigCaptchaController extends AbstractController
             }
         }
 
-        // Use a simple test string as the preview text.
-        $text = substr(str_shuffle('ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'), 0,
-                       max(1, self::mInt($cfg, 'captcha_length', 5)));
         return $renderer->render($text);
     }
 
@@ -267,19 +271,32 @@ final class AdminConfigCaptchaController extends AbstractController
         $csrfToken = $this->csrf->generate(self::FORM);
         $prgId     = $this->prg->createId($selfUrl);
 
-        // Live preview: render with current config.
-        $previewText = substr(str_shuffle('ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'), 0,
-                              max(1, $this->config->getConfigInt('CaptchaRenderer', 'captcha_length', 5)));
-        $previewB64  = $this->renderer->render($previewText);
-
-        // Replace with preview image from a recent preview-only POST.
-        if (isset($_SESSION['_captcha_preview']) && is_string($_SESSION['_captcha_preview'])) {
-            $previewB64 = $_SESSION['_captcha_preview'];
-            unset($_SESSION['_captcha_preview']);
+        // Live preview: drawn with the unsaved draft when there is one (the
+        // renderer form's Preview), otherwise with the saved settings. A new
+        // one on every load, so Regenerate only has to come back here.
+        $draft = null;
+        $kept  = $_SESSION[self::DRAFT] ?? null;
+        if (is_array($kept)) {
+            $draft = [];
+            foreach ($kept as $k => $v) {
+                if (is_string($k)) {
+                    $draft[$k] = $v;
+                }
+            }
         }
+        $length = $draft !== null
+            ? self::mInt($draft, 'captcha_length', 5)
+            : $this->config->getConfigInt('CaptchaRenderer', 'captcha_length', 5);
+        $previewText = substr(str_shuffle('ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'), 0, max(1, $length));
+        $previewB64 = $draft !== null
+            ? $this->renderWithSettings($draft, $previewText)
+            : $this->renderer->render($previewText);
+        $this->ctx->set('previewing_draft', $draft !== null);
 
         // Difficulty options
-        $currentType = $this->config->getConfigInt('CaptchaRenderer', 'captcha_type', CaptchaType::MEDIUM->value);
+        $currentType = $draft !== null
+            ? self::mInt($draft, 'captcha_type', CaptchaType::MEDIUM->value)
+            : $this->config->getConfigInt('CaptchaRenderer', 'captcha_type', CaptchaType::MEDIUM->value);
         $typeOptions = [];
         foreach (CaptchaType::cases() as $type) {
             $typeOptions[] = [
@@ -324,7 +341,10 @@ final class AdminConfigCaptchaController extends AbstractController
                      'trace_line_color', 'non_captcha_char_number',
                      'use_border_linear_randomness', 'max_rounds_number', 'avoid_collisions',
                  ] as $key) {
-            $this->ctx->set('cfg_' . $key, $this->config->getConfig('CaptchaRenderer', $key, null));
+            // The draft's value while previewing, so the edits are not lost.
+            $this->ctx->set('cfg_' . $key, $draft !== null && array_key_exists($key, $draft)
+                ? $draft[$key]
+                : $this->config->getConfig('CaptchaRenderer', $key, null));
         }
 
         $this->setI18n();
@@ -373,5 +393,8 @@ final class AdminConfigCaptchaController extends AbstractController
         $this->ctx->set('label_avoid_collisions',           $this->t->t('admin.config.field.avoid_collisions'));
         $this->ctx->set('btn_save',                         $this->t->t('admin.btn.save'));
         $this->ctx->set('btn_preview',                      $this->t->t('admin.config.captcha.btn_preview'));
+        $this->ctx->set('btn_regenerate',                   $this->t->t('admin.config.captcha.btn_regenerate'));
+        $this->ctx->set('btn_discard',                      $this->t->t('admin.config.captcha.btn_discard'));
+        $this->ctx->set('draft_notice',                     $this->t->t('admin.config.captcha.draft_notice'));
     }
 }

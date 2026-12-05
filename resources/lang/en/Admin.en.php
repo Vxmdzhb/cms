@@ -325,7 +325,10 @@ return [
     'admin.config.captcha.service'     => 'Token Settings',
     'admin.config.captcha.renderer'    => 'Renderer Settings',
     'admin.config.captcha.preview'     => 'Live Preview',
-    'admin.config.captcha.btn_preview' => 'Preview with current settings',
+    'admin.config.captcha.btn_preview' => 'Preview these settings (unsaved)',
+    'admin.config.captcha.btn_regenerate' => 'New captcha',
+    'admin.config.captcha.btn_discard' => 'Discard the unsaved settings',
+    'admin.config.captcha.draft_notice' => 'Previewing unsaved settings: Save the renderer settings to keep them.',
 
     // ---- Config — Users section headings ------------------------------------
     'admin.config.users.heading'         => 'Users Configuration',
