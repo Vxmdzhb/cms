@@ -48,6 +48,7 @@
             "AstrX\\Comment\\": "Comment/",
             "AstrX\\News\\": "News/",
             "AstrX\\Invite\\": "Invite/",
+            "AstrX\\OAuth\\": "OAuth/",
             "AstrX\\Retention\\": "Retention/"
         }
     },

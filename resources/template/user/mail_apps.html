@@ -1,0 +1,54 @@
+<h2>{{lbl_heading}}</h2>
+<p>{{lbl_intro}}</p>
+
+{{^has_mailbox}}<p class="error">{{lbl_no_mailbox}}</p>{{/has_mailbox}}
+
+<h3>{{lbl_connected}}</h3>
+{{^has_apps}}<p><em>{{lbl_none}}</em></p>{{/has_apps}}
+{{#has_apps}}
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{lbl_connected}}">
+<table class="table">
+  <thead><tr>
+    <th class="tl">{{lbl_app}}</th>
+    <th class="tl">{{lbl_since}}</th>
+    <th class="tl">{{lbl_last_used}}</th>
+    <th></th>
+  </tr></thead>
+  <tbody>
+  {{#apps}}
+  <tr>
+    <td>{{name}}</td>
+    <td>{{since}}</td>
+    <td>{{last_used}}</td>
+    <td>
+      <form class="inline" method="POST" action="{{form_action}}">
+        <input type="hidden" name="prg_id" value="{{prg_id}}">
+        <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+        <input type="hidden" name="action" value="revoke">
+        <input type="hidden" name="grant"  value="{{grant}}">
+        <button type="submit" class="input">{{lbl_revoke}}</button>
+      </form>
+    </td>
+  </tr>
+  {{/apps}}
+  </tbody>
+</table>
+</div>
+{{/has_apps}}
+
+{{#has_mailbox}}
+<h3>{{lbl_setup}}</h3>
+<p>{{lbl_setup_intro}}</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{lbl_setup}}">
+<table class="table">
+  <tbody>
+  {{#setup}}
+  <tr><th class="tl">{{label}}</th><td><code class="break-all">{{value}}</code></td></tr>
+  {{/setup}}
+  </tbody>
+</table>
+</div>
+<p>{{lbl_setup_steps}}</p>
+<p><small>{{lbl_tor}}</small></p>
+<p><small>{{lbl_other_apps}}</small></p>
+{{/has_mailbox}}

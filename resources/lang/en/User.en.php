@@ -131,6 +131,8 @@ return [
     'user.home.logout'           => 'Sign out',
     'user.home.profile_heading.desc'  => 'View and edit your public profile.',
     'user.home.settings_heading.desc' => 'Change your password, avatar, and preferences.',
+    'user.home.mail_apps_heading' => 'Mail apps',
+    'user.home.mail_apps_heading.desc' => 'Read your mail in Thunderbird and other apps, signing in with your key too.',
     'user.home.logout.desc'           => 'End your current session.',
 
     // -------------------------------------------------------------------------

@@ -1,0 +1,71 @@
+{{#admin_forbidden}}
+<div class="error-page">
+  <h2>{{forbidden_message}}</h2>
+</div>
+{{/admin_forbidden}}
+
+{{^admin_forbidden}}
+<h2>{{lbl_heading}}</h2>
+<p>{{lbl_intro}}</p>
+<p{{^secret_set}} class="error"{{/secret_set}}><strong>{{secret_status}}</strong></p>
+
+{{^has_clients}}<p><em>{{lbl_none}}</em></p>{{/has_clients}}
+{{#has_clients}}
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{lbl_heading}}">
+<table class="table">
+  <thead><tr>
+    <th class="tl">{{lbl_name}}</th>
+    <th class="tl">{{lbl_client_id}}</th>
+    <th class="tl">{{lbl_kind}}</th>
+    <th class="tl">{{lbl_redirects}}</th>
+    <th class="tl">{{lbl_loopback}}</th>
+    <th class="tl">{{lbl_grants}}</th>
+    <th></th>
+  </tr></thead>
+  <tbody>
+  {{#clients}}
+  <tr>
+    <td>{{name}}</td>
+    <td><code>{{client_id}}</code></td>
+    <td>{{kind}}</td>
+    <td><code class="break-all">{{redirects}}</code></td>
+    <td>{{loopback}}</td>
+    <td>{{grants}}</td>
+    <td>
+      {{#can_edit}}
+      <form class="inline" method="POST">
+        <input type="hidden" name="prg_id"    value="{{prg_id}}">
+        <input type="hidden" name="_csrf"     value="{{csrf_token}}">
+        <input type="hidden" name="action"    value="delete">
+        <input type="hidden" name="client_id" value="{{client_id}}">
+        <button type="submit" class="input">{{lbl_delete}}</button>
+      </form>
+      {{/can_edit}}
+    </td>
+  </tr>
+  {{/clients}}
+  </tbody>
+</table>
+</div>
+{{/has_clients}}
+
+{{#can_edit}}
+<h3>{{lbl_add_heading}}</h3>
+<form method="POST">
+    <input type="hidden" name="prg_id" value="{{prg_id}}">
+    <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+    <input type="hidden" name="action" value="add">
+    <p><label for="oa_id">{{lbl_client_id}}:</label><br>
+       <input type="text" name="client_id" id="oa_id" class="input" maxlength="64" pattern="[a-z0-9][a-z0-9._\-]{1,63}" required></p>
+    <p><label for="oa_name">{{lbl_name}}:</label><br>
+       <input type="text" name="name" id="oa_name" class="input" maxlength="100" required></p>
+    <p><label for="oa_redirects">{{lbl_redirects}}:</label><br>
+       <textarea name="redirect_uris" id="oa_redirects" class="input" rows="3" cols="60" aria-describedby="oa_redirects_hint"></textarea><br>
+       <small id="oa_redirects_hint">{{lbl_redirects_hint}}</small></p>
+    <p><label><input type="checkbox" name="allow_loopback" value="1" checked> {{lbl_loopback}}</label><br>
+       <small>{{lbl_loopback_hint}}</small></p>
+    <p><label><input type="checkbox" name="confidential" value="1"> {{lbl_confidential}}</label></p>
+    <p><input type="submit" value="{{lbl_add}}" class="input"></p>
+</form>
+{{/can_edit}}
+{{/admin_forbidden}}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace AstrX\User\Controller;
 
 use AstrX\Module\ModuleRegistry;
+use AstrX\User\SignInResume;
 use AstrX\User\UserHomeSection;
 use AstrX\Http\Response;
 use AstrX\I18n\Translator;
@@ -17,7 +18,8 @@ use AstrX\Kernel\AbstractController;
 
 /**
  * User home page — shown after login.
- * Redirects to login if not logged in.
+ * Redirects to login if not logged in, and, right after a sign-in that a
+ * mail app's request sent the member to, back to that request (SignInResume).
  */
 final class UserHomeController extends AbstractController
 {
@@ -39,6 +41,11 @@ final class UserHomeController extends AbstractController
                 ->send()->drainTo($this->collector);
             exit;
         }
+        $back = SignInResume::take();
+        if ($back !== null) {
+            Response::redirect($back)->send()->drainTo($this->collector);
+            exit;
+        }
 
         $this->ctx->set('user_welcome_heading', $this->t->t('user.home.heading'),   ContextScope::SHARED);
         $this->ctx->set('user_welcome_body',    $this->t->t('user.home.body'),      ContextScope::SHARED);
@@ -50,7 +57,8 @@ final class UserHomeController extends AbstractController
         // WORDING_{SLUG} translation key for URL resolution.
         $navPages = [
             'profile'  => 'user.home.profile_heading',
-            'settings' => 'user.home.settings_heading',
+            'settings'  => 'user.home.settings_heading',
+            'mail_apps' => 'user.home.mail_apps_heading',
             'logout'   => 'user.home.logout',
         ];
         foreach ($this->modules->extensions(UserHomeSection::class) as $provider) {

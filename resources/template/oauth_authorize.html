@@ -1,0 +1,37 @@
+{{#oauth_error}}
+<h2>{{lbl_heading}}</h2>
+<p class="error">{{oauth_error}}</p>
+{{/oauth_error}}
+
+{{#done}}
+<h2>{{lbl_heading}}</h2>
+<p>{{message}}</p>
+<p><a href="{{url}}" rel="noreferrer">{{continue}}</a></p>
+{{/done}}
+
+{{#consent}}
+<h2>{{heading}}</h2>
+{{#has_mailbox}}
+<p>{{asks}}</p>
+<p><small>{{goes_to}}</small></p>
+<p><small><a href="{{mail_apps_url}}">{{lbl_revoke_later}}</a></small></p>
+<form method="POST" action="{{form_action}}">
+    <input type="hidden" name="prg_id"  value="{{prg_id}}">
+    <input type="hidden" name="_csrf"   value="{{csrf_token}}">
+    <input type="hidden" name="pending" value="{{pending_id}}">
+    <p>
+        <button type="submit" name="decision" value="allow" class="input">{{lbl_allow}}</button>
+        <button type="submit" name="decision" value="deny"  class="input">{{lbl_deny}}</button>
+    </p>
+</form>
+{{/has_mailbox}}
+{{^has_mailbox}}
+<p class="error">{{no_mailbox}}</p>
+<form method="POST" action="{{form_action}}">
+    <input type="hidden" name="prg_id"  value="{{prg_id}}">
+    <input type="hidden" name="_csrf"   value="{{csrf_token}}">
+    <input type="hidden" name="pending" value="{{pending_id}}">
+    <p><button type="submit" name="decision" value="deny" class="input">{{lbl_deny}}</button></p>
+</form>
+{{/has_mailbox}}
+{{/consent}}
