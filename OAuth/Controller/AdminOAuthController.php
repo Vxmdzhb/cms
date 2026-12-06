@@ -11,7 +11,9 @@ use AstrX\Http\Request;
 use AstrX\Http\Response;
 use AstrX\I18n\Translator;
 use AstrX\Kernel\AbstractController;
+use AstrX\OAuth\OAuthScopes;
 use AstrX\OAuth\OAuthService;
+use AstrX\OAuth\OAuthSettings;
 use AstrX\Page\Page;
 use AstrX\Result\DiagnosticsCollector;
 use AstrX\Result\Result;
@@ -21,11 +23,18 @@ use AstrX\Session\PrgHandler;
 use AstrX\Template\TemplateVars;
 
 /**
- * Admin → Mail apps: the OAuth clients that may ask members for access to
- * their mail. A public client (an app on a member's computer) has no secret
- * and must use PKCE; a confidential one (a service of yours) gets a secret,
- * shown once. Whether the introspection secret is set — without it no token
- * can be checked, so no app can sign in — is shown at the top.
+ * Admin → Apps: every OAuth app — the site's, those members registered, and
+ * those that registered themselves — and the switches that decide who may
+ * register one (OAuthSettings).
+ *
+ *   - Verify an app: the consent page then says the site vouches for it,
+ *     and it may ask for mail and api even when unverified apps may not.
+ *   - Switch one off: its tokens stop working and nobody can allow it again
+ *     until it is switched back on.
+ *   - Add one of the site's own (verified from the start).
+ *
+ * Whether the introspection secret is set — without it the mail server can
+ * check no token — is shown at the top.
  *
  * Entry gated on ADMIN_ACCESS; changes on ADMIN_CONFIG_ACCESS.
  */
@@ -76,12 +85,43 @@ final class AdminOAuthController extends AbstractController
             $clients[] = [
                 'client_id' => $c['client_id'],
                 'name'      => $c['name'],
+                'origin'    => match ($c['origin']) {
+                    'member'  => $this->t->t('oauth.admin.origin_member', ['user' => $c['owner_name']]),
+                    'dynamic' => $this->t->t('oauth.admin.origin_dynamic'),
+                    default   => $this->t->t('oauth.admin.origin_site'),
+                },
+                'homepage'  => $c['homepage'],
                 'kind'      => $this->t->t($c['secret_hash'] === null ? 'oauth.admin.public' : 'oauth.admin.confidential'),
                 'redirects' => implode(' ', $c['redirect_uris']),
                 'loopback'  => $c['allow_loopback'] ? $this->t->t('oauth.admin.yes') : $this->t->t('oauth.admin.no'),
+                'scope'     => $c['default_scope'],
                 'grants'    => (string) $c['grants'],
+                'verified'  => $c['verified'],
+                'disabled'  => $c['disabled'],
+                'created'   => substr($c['created_at'], 0, 10),
             ];
         }
+        $settings = $this->oauth->settings();
+        /**
+         * @param list<string> $values
+         * @param callable(string):string $label
+         * @return list<array{value:string,label:string,selected:bool}>
+         */
+        $choices = static function (string $current, array $values, callable $label): array {
+            $out = [];
+            foreach ($values as $v) {
+                $out[] = ['value' => $v, 'label' => $label($v), 'selected' => $v === $current];
+            }
+            return $out;
+        };
+        $this->ctx->set('opt_registration', $choices($settings->registration(), OAuthSettings::REGISTRATION,
+            fn (string $v): string => $this->t->t('oauth.admin.registration.' . $v)));
+        $this->ctx->set('opt_dynamic', $choices($settings->dynamic() ? 'on' : 'off', OAuthSettings::DYNAMIC,
+            fn (string $v): string => $this->t->t('oauth.admin.dynamic.' . $v)));
+        $this->ctx->set('opt_sensitive', $choices($settings->sensitiveForUnverified() ? 'allow' : 'verified', OAuthSettings::SENSITIVE,
+            fn (string $v): string => $this->t->t('oauth.admin.sensitive.' . $v)));
+        $this->ctx->set('opt_scope', $choices('openid', ['openid', 'mail', 'openid profile email'],
+            fn (string $v): string => $v));
         $secretSet = $this->oauth->config()->introspectSecret() !== '';
         $this->ctx->set('secret_set',      $secretSet);
         $this->ctx->set('secret_status',   $this->t->t($secretSet ? 'oauth.admin.secret_set' : 'oauth.admin.secret_missing'));
@@ -106,6 +146,22 @@ final class AdminOAuthController extends AbstractController
             'lbl_add_heading'=> 'oauth.admin.add_heading',
             'lbl_delete'     => 'oauth.admin.delete',
             'lbl_none'       => 'oauth.admin.none',
+            'lbl_origin'     => 'oauth.admin.origin',
+            'lbl_homepage'   => 'oauth.admin.homepage',
+            'lbl_scope'      => 'oauth.admin.default_scope',
+            'lbl_scope_hint' => 'oauth.admin.default_scope_hint',
+            'lbl_created'    => 'oauth.mine.created',
+            'lbl_verified'   => 'oauth.admin.verified',
+            'lbl_verify'     => 'oauth.admin.verify',
+            'lbl_unverify'   => 'oauth.admin.unverify',
+            'lbl_switch_off' => 'oauth.admin.switch_off',
+            'lbl_switch_on'  => 'oauth.admin.switch_on',
+            'lbl_switched_off' => 'oauth.mine.switched_off',
+            'lbl_settings'   => 'oauth.admin.settings',
+            'lbl_registration' => 'oauth.admin.registration',
+            'lbl_dynamic'    => 'oauth.admin.dynamic',
+            'lbl_sensitive'  => 'oauth.admin.sensitive',
+            'lbl_save'       => 'oauth.mine.save',
         ] as $k => $key) {
             $this->ctx->set($k, $this->t->t($key));
         }
@@ -125,6 +181,33 @@ final class AdminOAuthController extends AbstractController
         $repo = $this->oauth->repository();
         $id   = strtolower(trim(self::mStr($posted, 'client_id', '')));
         switch (self::mStr($posted, 'action', '')) {
+            case 'settings':
+                $settings = $this->oauth->settings();
+                $okReg = $settings->set('registration', self::mStr($posted, 'registration', ''));
+                $okDyn = $settings->set('dynamic', self::mStr($posted, 'dynamic', ''));
+                $okSen = $settings->set('sensitive', self::mStr($posted, 'sensitive', ''));
+                $ok    = $okReg && $okDyn && $okSen;
+                if ($ok) {
+                    $this->audit->log('oauth.settings', '', self::mStr($posted, 'registration', '') . '/'
+                        . self::mStr($posted, 'dynamic', '') . '/' . self::mStr($posted, 'sensitive', ''))->drainTo($this->collector);
+                }
+                $this->flash->set($ok ? 'success' : 'error', $this->t->t($ok ? 'oauth.admin.settings_saved' : 'oauth.admin.settings_failed'));
+                return;
+            case 'verify':
+            case 'unverify':
+            case 'off':
+            case 'on':
+                $client = $this->oauth->client($id);
+                if ($client === null || $id === OAuthService::WEBMAIL_CLIENT) {
+                    return;
+                }
+                $action   = self::mStr($posted, 'action', '');
+                $verified = match ($action) { 'verify' => true, 'unverify' => false, default => $client['verified'] };
+                $disabled = match ($action) { 'off' => true, 'on' => false, default => $client['disabled'] };
+                $repo->setFlags($id, $verified, $disabled)->drainTo($this->collector);
+                $this->audit->log('oauth.client_' . $action, $id, '')->drainTo($this->collector);
+                $this->flash->set('success', $this->t->t('oauth.admin.flag_' . $action, ['id' => $id]));
+                return;
             case 'add':
                 $name = trim(self::mStr($posted, 'name', ''));
                 if (preg_match('/^[a-z0-9][a-z0-9._-]{1,63}$/', $id) !== 1 || $id === OAuthService::WEBMAIL_CLIENT) {
@@ -135,24 +218,34 @@ final class AdminOAuthController extends AbstractController
                     $this->flash->set('error', $this->t->t('oauth.admin.bad_name'));
                     return;
                 }
+                $homepage = trim(self::mStr($posted, 'homepage', ''));
+                if ($homepage !== '' && !OAuthService::isHttpsUrl($homepage)) {
+                    $this->flash->set('error', $this->t->t('oauth.mine.bad_homepage'));
+                    return;
+                }
+                // The site's own may also redirect to plain http (an intranet
+                // service): it is the admin who vouches for it.
                 $uris = [];
                 foreach (preg_split('/\s+/', self::mStr($posted, 'redirect_uris', ''), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $u) {
                     $p = parse_url($u);
-                    if (!is_array($p) || !in_array($p['scheme'] ?? '', ['https', 'http'], true) || !isset($p['host'])
-                        || str_contains($u, '#') || strlen($u) > 500) {
+                    $nativeOk = OAuthService::checkRedirects([$u], true)['ok'];
+                    if (!$nativeOk && (!is_array($p) || !in_array($p['scheme'] ?? '', ['https', 'http'], true) || !isset($p['host'])
+                        || str_contains($u, '#') || strlen($u) > 500 || isset($p['user']))) {
                         $this->flash->set('error', $this->t->t('oauth.admin.bad_redirect', ['uri' => $u]));
                         return;
                     }
                     $uris[] = $u;
                 }
                 $loopback = self::mStr($posted, 'allow_loopback', '') === '1';
+                $scope = OAuthScopes::join(OAuthScopes::parse(self::mStr($posted, 'default_scope', 'openid')));
+                $scope = $scope === '' ? OAuthScopes::OPENID : $scope;
                 if ($uris === [] && !$loopback) {
                     $this->flash->set('error', $this->t->t('oauth.admin.no_redirect'));
                     return;
                 }
                 $secret = self::mStr($posted, 'confidential', '') === '1' ? OAuthService::randomToken() : null;
-                $made = $repo->createClient($id, $name, $secret === null ? null : password_hash($secret, PASSWORD_DEFAULT), $uris, $loopback)
-                    ->drainTo($this->collector);
+                $made = $repo->createClient($id, $name, $secret === null ? null : password_hash($secret, PASSWORD_DEFAULT), $uris, $loopback,
+                    null, 'site', $homepage, $scope, true)->drainTo($this->collector);
                 if (!$made->isOk() || !$made->unwrap()) {
                     $this->flash->set('error', $this->t->t('oauth.admin.taken'));
                     return;

@@ -18,7 +18,7 @@ use AstrX\Config\InjectConfig;
  *   access_ttl          seconds an access token lasts
  *   refresh_ttl_days    days a refresh token lasts unused
  *   mail_server         the mail server's name, as members' apps reach it
- *                       (shown on the Mail apps page); empty: mail.<domain>
+ *                       (shown on the Apps page); empty: mail.<domain>
  *   imap_port           its IMAPS port (implicit TLS), shown there too
  *   smtp_port           its SMTPS port (implicit TLS), shown there too
  */

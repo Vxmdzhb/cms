@@ -127,8 +127,8 @@ return [
     'user.home.logout'           => 'Esci',
     'user.home.profile_heading.desc'  => 'Visualizza e modifica il tuo profilo pubblico.',
     'user.home.settings_heading.desc' => "Cambia la password, l'avatar e le preferenze.",
-    'user.home.mail_apps_heading' => 'Programmi di posta',
-    'user.home.mail_apps_heading.desc' => 'Leggi la posta in Thunderbird e in altri programmi, accedendo anche con la tua chiave.',
+    'user.home.mail_apps_heading' => 'App',
+    'user.home.mail_apps_heading.desc' => 'Le app a cui permetti di usare il tuo account — programmi di posta, "Accedi con" questo sito — e quelle che hai fatto.',
     'user.home.logout.desc'           => 'Termina la sessione corrente.',
 
     // -------------------------------------------------------------------------

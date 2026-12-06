@@ -1,8 +1,6 @@
 <h2>{{lbl_heading}}</h2>
 <p>{{lbl_intro}}</p>
 
-{{^has_mailbox}}<p class="error">{{lbl_no_mailbox}}</p>{{/has_mailbox}}
-
 <h3>{{lbl_connected}}</h3>
 {{^has_apps}}<p><em>{{lbl_none}}</em></p>{{/has_apps}}
 {{#has_apps}}
@@ -10,6 +8,7 @@
 <table class="table">
   <thead><tr>
     <th class="tl">{{lbl_app}}</th>
+    <th class="tl">{{lbl_what}}</th>
     <th class="tl">{{lbl_since}}</th>
     <th class="tl">{{lbl_last_used}}</th>
     <th></th>
@@ -18,6 +17,7 @@
   {{#apps}}
   <tr>
     <td>{{name}}</td>
+    <td>{{what}}</td>
     <td>{{since}}</td>
     <td>{{last_used}}</td>
     <td>
@@ -52,3 +52,79 @@
 <p><small>{{lbl_tor}}</small></p>
 <p><small>{{lbl_other_apps}}</small></p>
 {{/has_mailbox}}
+
+{{#show_mine}}
+<h3>{{lbl_mine}}</h3>
+<p>{{lbl_mine_intro}}</p>
+{{^has_mine}}<p><em>{{lbl_mine_none}}</em></p>{{/has_mine}}
+{{#mine}}
+<details class="oauth-app">
+  <summary><strong>{{name}}</strong> · <code>{{client_id}}</code> · {{kind}} · {{lbl_grants}}: {{grants}}{{#verified}} · {{lbl_verified}}{{/verified}}{{#disabled}} · <span class="error">{{lbl_switched_off}}</span>{{/disabled}}</summary>
+  <form method="POST" action="{{form_action}}">
+    <input type="hidden" name="prg_id"    value="{{prg_id}}">
+    <input type="hidden" name="_csrf"     value="{{csrf_token}}">
+    <input type="hidden" name="action"    value="update">
+    <input type="hidden" name="client_id" value="{{client_id}}">
+    <p><label>{{lbl_name}}:<br><input type="text" name="name" class="input" maxlength="100" value="{{name}}" required></label></p>
+    <p><label>{{lbl_homepage}}:<br><input type="url" name="homepage" class="input" maxlength="255" value="{{homepage}}" placeholder="https://"></label></p>
+    <p><label>{{lbl_redirects}}:<br><textarea name="redirect_uris" class="input" rows="3" cols="60">{{redirects}}</textarea></label><br>
+       <small>{{lbl_redirects_hint}}</small></p>
+    <p><label><input type="checkbox" name="allow_loopback" value="1"{{#loopback}} checked{{/loopback}}> {{lbl_loopback}}</label></p>
+    <p><small>{{lbl_created}}: {{created}}</small></p>
+    <p><button type="submit" class="input">{{lbl_save}}</button></p>
+  </form>
+  <p>
+  {{#confidential}}
+    <form class="inline" method="POST" action="{{form_action}}">
+      <input type="hidden" name="prg_id"    value="{{prg_id}}">
+      <input type="hidden" name="_csrf"     value="{{csrf_token}}">
+      <input type="hidden" name="action"    value="secret">
+      <input type="hidden" name="client_id" value="{{client_id}}">
+      <button type="submit" class="input">{{lbl_new_secret}}</button>
+    </form>
+  {{/confidential}}
+    <form class="inline" method="POST" action="{{form_action}}">
+      <input type="hidden" name="prg_id"    value="{{prg_id}}">
+      <input type="hidden" name="_csrf"     value="{{csrf_token}}">
+      <input type="hidden" name="action"    value="delete">
+      <input type="hidden" name="client_id" value="{{client_id}}">
+      <button type="submit" class="input">{{lbl_delete}}</button>
+    </form>
+  </p>
+</details>
+{{/mine}}
+
+{{^can_register}}<p><em>{{lbl_mine_off}}</em></p>{{/can_register}}
+{{#can_register}}
+<h4>{{lbl_new}}</h4>
+<form method="POST" action="{{form_action}}">
+    <input type="hidden" name="prg_id" value="{{prg_id}}">
+    <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+    <input type="hidden" name="action" value="register">
+    <p><label for="oa_name">{{lbl_name}}:</label><br>
+       <input type="text" name="name" id="oa_name" class="input" maxlength="100" required></p>
+    <p><label for="oa_home">{{lbl_homepage}}:</label><br>
+       <input type="url" name="homepage" id="oa_home" class="input" maxlength="255" placeholder="https://"></p>
+    <p><label for="oa_redirects">{{lbl_redirects}}:</label><br>
+       <textarea name="redirect_uris" id="oa_redirects" class="input" rows="3" cols="60" aria-describedby="oa_redirects_hint"></textarea><br>
+       <small id="oa_redirects_hint">{{lbl_redirects_hint}}</small></p>
+    <p><label><input type="checkbox" name="allow_loopback" value="1"> {{lbl_loopback}}</label><br>
+       <small>{{lbl_loopback_hint}}</small></p>
+    <p><label><input type="checkbox" name="confidential" value="1"> {{lbl_confidential}}</label></p>
+    <p><input type="submit" value="{{lbl_register}}" class="input"></p>
+</form>
+{{/can_register}}
+{{/show_mine}}
+
+<h3>{{lbl_dev}}</h3>
+<p>{{lbl_dev_intro}}</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="{{lbl_dev}}">
+<table class="table">
+  <tbody>
+  {{#dev}}
+  <tr><th class="tl">{{label}}</th><td><code class="break-all">{{value}}</code></td></tr>
+  {{/dev}}
+  </tbody>
+</table>
+</div>
+{{#dev_dynamic}}<p><small>{{lbl_dev_dynamic}}</small></p>{{/dev_dynamic}}

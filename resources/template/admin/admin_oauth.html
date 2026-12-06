@@ -9,36 +9,62 @@
 <p>{{lbl_intro}}</p>
 <p{{^secret_set}} class="error"{{/secret_set}}><strong>{{secret_status}}</strong></p>
 
+<h3>{{lbl_settings}}</h3>
+<form method="POST">
+    <input type="hidden" name="prg_id" value="{{prg_id}}">
+    <input type="hidden" name="_csrf"  value="{{csrf_token}}">
+    <input type="hidden" name="action" value="settings">
+    <p><label for="oa_reg">{{lbl_registration}}:</label><br>
+       <select name="registration" id="oa_reg" class="input"{{^can_edit}} disabled{{/can_edit}}>
+         {{#opt_registration}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/opt_registration}}
+       </select></p>
+    <p><label for="oa_dyn">{{lbl_dynamic}}:</label><br>
+       <select name="dynamic" id="oa_dyn" class="input"{{^can_edit}} disabled{{/can_edit}}>
+         {{#opt_dynamic}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/opt_dynamic}}
+       </select></p>
+    <p><label for="oa_sen">{{lbl_sensitive}}:</label><br>
+       <select name="sensitive" id="oa_sen" class="input"{{^can_edit}} disabled{{/can_edit}}>
+         {{#opt_sensitive}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/opt_sensitive}}
+       </select></p>
+    {{#can_edit}}<p><input type="submit" value="{{lbl_save}}" class="input"></p>{{/can_edit}}
+</form>
+
+<h3>{{lbl_heading}}</h3>
 {{^has_clients}}<p><em>{{lbl_none}}</em></p>{{/has_clients}}
 {{#has_clients}}
 <div class="table-scroll" tabindex="0" role="region" aria-label="{{lbl_heading}}">
 <table class="table">
   <thead><tr>
     <th class="tl">{{lbl_name}}</th>
-    <th class="tl">{{lbl_client_id}}</th>
+    <th class="tl">{{lbl_origin}}</th>
     <th class="tl">{{lbl_kind}}</th>
     <th class="tl">{{lbl_redirects}}</th>
-    <th class="tl">{{lbl_loopback}}</th>
+    <th class="tl">{{lbl_scope}}</th>
     <th class="tl">{{lbl_grants}}</th>
+    <th class="tl">{{lbl_created}}</th>
     <th></th>
   </tr></thead>
   <tbody>
   {{#clients}}
   <tr>
-    <td>{{name}}</td>
-    <td><code>{{client_id}}</code></td>
-    <td>{{kind}}</td>
+    <td>{{name}}{{#verified}} ✓{{/verified}}<br><code>{{client_id}}</code>{{#homepage}}<br><small><code class="break-all">{{homepage}}</code></small>{{/homepage}}{{#disabled}}<br><span class="error">{{lbl_switched_off}}</span>{{/disabled}}</td>
+    <td>{{origin}}</td>
+    <td>{{kind}}<br><small>{{lbl_loopback}}: {{loopback}}</small></td>
     <td><code class="break-all">{{redirects}}</code></td>
-    <td>{{loopback}}</td>
+    <td><code>{{scope}}</code></td>
     <td>{{grants}}</td>
+    <td>{{created}}</td>
     <td>
       {{#can_edit}}
       <form class="inline" method="POST">
         <input type="hidden" name="prg_id"    value="{{prg_id}}">
         <input type="hidden" name="_csrf"     value="{{csrf_token}}">
-        <input type="hidden" name="action"    value="delete">
         <input type="hidden" name="client_id" value="{{client_id}}">
-        <button type="submit" class="input">{{lbl_delete}}</button>
+        {{#verified}}<button type="submit" name="action" value="unverify" class="input">{{lbl_unverify}}</button>{{/verified}}
+        {{^verified}}<button type="submit" name="action" value="verify" class="input">{{lbl_verify}}</button>{{/verified}}
+        {{#disabled}}<button type="submit" name="action" value="on" class="input">{{lbl_switch_on}}</button>{{/disabled}}
+        {{^disabled}}<button type="submit" name="action" value="off" class="input">{{lbl_switch_off}}</button>{{/disabled}}
+        <button type="submit" name="action" value="delete" class="input">{{lbl_delete}}</button>
       </form>
       {{/can_edit}}
     </td>
@@ -59,9 +85,15 @@
        <input type="text" name="client_id" id="oa_id" class="input" maxlength="64" pattern="[a-z0-9][a-z0-9._\-]{1,63}" required></p>
     <p><label for="oa_name">{{lbl_name}}:</label><br>
        <input type="text" name="name" id="oa_name" class="input" maxlength="100" required></p>
+    <p><label for="oa_home">{{lbl_homepage}}:</label><br>
+       <input type="url" name="homepage" id="oa_home" class="input" maxlength="255" placeholder="https://"></p>
     <p><label for="oa_redirects">{{lbl_redirects}}:</label><br>
        <textarea name="redirect_uris" id="oa_redirects" class="input" rows="3" cols="60" aria-describedby="oa_redirects_hint"></textarea><br>
        <small id="oa_redirects_hint">{{lbl_redirects_hint}}</small></p>
+    <p><label for="oa_scope">{{lbl_scope}}:</label><br>
+       <select name="default_scope" id="oa_scope" class="input">
+         {{#opt_scope}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/opt_scope}}
+       </select><br><small>{{lbl_scope_hint}}</small></p>
     <p><label><input type="checkbox" name="allow_loopback" value="1" checked> {{lbl_loopback}}</label><br>
        <small>{{lbl_loopback_hint}}</small></p>
     <p><label><input type="checkbox" name="confidential" value="1"> {{lbl_confidential}}</label></p>

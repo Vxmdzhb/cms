@@ -14,16 +14,23 @@ final class OAuthHttp
     /**
      * Send `$body` as JSON with `$status`, and stop.
      *
+     * `$cache` is the Cache-Control of an answer anyone may keep (the
+     * metadata, the public keys); by default nothing is kept.
+     *
      * @param array<string,mixed> $body
      * @param list<string>        $headers
      */
-    public static function json(int $status, array $body, array $headers = []): never
+    public static function json(int $status, array $body, array $headers = [], string $cache = 'no-store'): never
     {
         http_response_code($status);
         if (!headers_sent()) {
             header('Content-Type: application/json; charset=utf-8');
-            header('Cache-Control: no-store');
-            header('Pragma: no-cache');
+            header('Cache-Control: ' . $cache);
+            if ($cache === 'no-store') {
+                header('Pragma: no-cache');
+            }
+            // Read by apps in browsers too (metadata, keys, userinfo).
+            header('Access-Control-Allow-Origin: *');
             header('X-Content-Type-Options: nosniff');
             header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
             header('Referrer-Policy: no-referrer');

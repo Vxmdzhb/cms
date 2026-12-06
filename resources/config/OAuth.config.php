@@ -14,7 +14,7 @@ return [
         'introspect_secret' => getenv('OAUTH_INTROSPECT_SECRET') ?: '',
         'access_ttl'        => 3600,
         'refresh_ttl_days'  => 90,
-        // What the Mail apps page tells members to put in their app. The
+        // What the Apps page tells members to put in their app. The
         // webmail's IMAP_HOST is the mail server's public name too.
         'mail_server'       => getenv('IMAP_HOST') ?: '',
         'imap_port'         => 993,
