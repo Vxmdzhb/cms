@@ -35,8 +35,8 @@ return [
     'WORDING_ADMIN_BANLIST.description'  => 'Manage bans.',
     'WORDING_ADMIN_NAVBAR.title'         => 'Admin — Navbar',
     'WORDING_ADMIN_NAVBAR.description'   => 'Edit the navigation bar.',
-    'WORDING_ADMIN_PAGES.title'          => 'Admin — Routing',
-    'WORDING_ADMIN_PAGES.description'    => 'The site\'s pages: their addresses, controllers and menus.',
+    'WORDING_ADMIN_PAGES.title'          => 'Admin — Pages',
+    'WORDING_ADMIN_PAGES.description'    => 'Every page of the site: its address, controller, template, flags and menus.',
     'WORDING_ADMIN_NOTES.title'          => 'Admin — Notes',
     'WORDING_ADMIN_NOTES.description'    => 'Personal admin scratchpad.',
 
@@ -63,7 +63,7 @@ return [
     'admin.nav.users'                 => 'Users',
     'admin.nav.banlist'               => 'Banlist',
     'admin.nav.navbar'                => 'Navbar',
-    'admin.nav.pages'                 => 'Routing',
+    'admin.nav.pages'                 => 'Pages',
     'admin.nav.notes'                 => 'Notes',
     'admin.nav.config_system'         => 'System',
     'admin.nav.config_access'         => 'Access',
@@ -686,4 +686,7 @@ return [
     'admin.lang.delete_failed'           => 'Could not delete the language — check the diagnostics panel.',
     'admin.lang.deleted'                 => 'Language "{code}" deleted.',
     'admin.lang.languages'               => 'Languages',
+    'admin.pages.intro' => 'Every page of the site — what the code and the modules add, with its controller, template and menus. Blog posts are written in Admin → Blog.',
+    'admin.pages.address' => 'Address',
+    'admin.pages.module' => 'Module',
 ];

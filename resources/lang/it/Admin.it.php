@@ -35,8 +35,8 @@ return [
     'WORDING_ADMIN_BANLIST.description'  => 'Gestisci i ban.',
     'WORDING_ADMIN_NAVBAR.title'         => 'Admin — Navigazione',
     'WORDING_ADMIN_NAVBAR.description'   => 'Modifica le barre di navigazione.',
-    'WORDING_ADMIN_PAGES.title'          => 'Admin — Instradamento',
-    'WORDING_ADMIN_PAGES.description'    => 'Le pagine del sito: indirizzi, controller e menu.',
+    'WORDING_ADMIN_PAGES.title'          => 'Admin — Pagine',
+    'WORDING_ADMIN_PAGES.description'    => 'Ogni pagina del sito: indirizzo, controller, modello, opzioni e menu.',
     'WORDING_ADMIN_NOTES.title'          => 'Admin — Note',
     'WORDING_ADMIN_NOTES.description'    => 'Blocco note personale.',
 
@@ -47,7 +47,7 @@ return [
     'admin.nav.users'         => 'Utenti',
     'admin.nav.banlist'       => 'Banlist',
     'admin.nav.navbar'        => 'Navigazione',
-    'admin.nav.pages'         => 'Instradamento',
+    'admin.nav.pages'         => 'Pagine',
     'admin.nav.notes'         => 'Note',
 
     // ---- Section descriptions -----------------------------------------------
@@ -681,4 +681,7 @@ return [
     'admin.lang.delete_failed'           => 'Impossibile eliminare la lingua — controlla il pannello diagnostica.',
     'admin.lang.deleted'                 => 'Lingua "{code}" eliminata.',
     'admin.lang.languages'               => 'Lingue',
+    'admin.pages.intro' => 'Ogni pagina del sito — quelle che aggiungono il codice e i moduli, con controller, modello e menu. Gli articoli del blog si scrivono in Admin → Blog.',
+    'admin.pages.address' => 'Indirizzo',
+    'admin.pages.module' => 'Modulo',
 ];

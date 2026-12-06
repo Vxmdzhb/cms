@@ -93,6 +93,11 @@ final class AdminPagesController extends AbstractController
         // editing must be an ARRAY (not bool) so Mustache keeps the row's data as context.
         $pageList = [];
         foreach ($pages as $row) {
+            // Where the page is: its address in this language, as a link.
+            $urlId = is_string($row['url_id'] ?? null) ? $row['url_id'] : '';
+            $slug  = (bool) ($row['i18n'] ?? false) ? $this->t->t($urlId, fallback: $urlId) : $urlId;
+            $row['address'] = $slug === '' || $slug === $urlId && (bool) ($row['i18n'] ?? false) ? '' : $this->urlGen->toPage($slug);
+            $row['module']  = is_string($row['module'] ?? null) && $row['module'] !== '' ? $row['module'] : 'core';
             if ($editId > 0 && (is_int($row['id']) ? $row['id'] : 0) === $editId) {
                 $row['editing'] = [$row]; // [$data] → Mustache iterates exactly once
             } else {
@@ -357,7 +362,7 @@ final class AdminPagesController extends AbstractController
     {
         try {
             $stmt = $this->pdo->query(
-                'SELECT p.id, p.url_id, p.file_name, p.i18n, p.template, p.controller,
+                'SELECT p.id, p.url_id, p.file_name, p.i18n, p.template, p.controller, p.module,
                         p.hidden, p.comments, p.api_enabled, pm.title, pm.description,
                         pr.`index` AS index_flag, pr.follow AS follow_flag
                    FROM page p
@@ -377,6 +382,9 @@ final class AdminPagesController extends AbstractController
     private function setI18n(): void
     {
         $this->ctx->set('admin_pages_heading', $this->t->t('admin.nav.pages'));
+        $this->ctx->set('admin_pages_intro',   $this->t->t('admin.pages.intro'));
+        $this->ctx->set('label_address',       $this->t->t('admin.pages.address'));
+        $this->ctx->set('label_module',        $this->t->t('admin.pages.module'));
         $this->ctx->set('label_id',          $this->t->t('admin.field.id'));
         $this->ctx->set('label_url_id',      $this->t->t('admin.pages.url_id'));
         $this->ctx->set('label_file_name',   $this->t->t('admin.pages.file_name'));
