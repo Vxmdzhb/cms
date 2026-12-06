@@ -335,11 +335,17 @@ final class UserRepository
         }
     }
 
-    /** @return Result<bool> */
+    /**
+     * Set a new password. The failed sign-ins counted against the old one, and
+     * a lockout they caused, go with it: they were guesses at a password that
+     * no longer exists.
+     *
+     * @return Result<bool>
+     */
     public function updatePassword(string $hexId, string $hash): Result
     {
         return $this->exec(
-            'UPDATE `user` SET `password` = :h WHERE `id` = UNHEX(:id)',
+            'UPDATE `user` SET `password` = :h, `login_attempts` = 0, `login_locked_until` = NULL WHERE `id` = UNHEX(:id)',
             [':h' => $hash, ':id' => $hexId],
         );
     }
