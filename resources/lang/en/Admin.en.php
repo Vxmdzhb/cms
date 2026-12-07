@@ -689,4 +689,13 @@ return [
     'admin.pages.intro' => 'Every page of the site — what the code and the modules add, with its controller, template and menus. Blog posts are written in Admin → Blog.',
     'admin.pages.address' => 'Address',
     'admin.pages.module' => 'Module',
+    'admin.audit.alert_heading' => 'Alerts by email',
+    'admin.audit.alert_intro' => 'Mail an address as soon as one of these actions is logged, so an action you didn\'t take is noticed the same day. Changing these settings is itself reported, to the old address as well.',
+    'admin.audit.alert_to_label' => 'Send to',
+    'admin.audit.alert_actions_label' => 'Actions',
+    'admin.audit.alert_actions_hint' => 'Action prefixes, separated by spaces: "panic." covers every panic action. Leave the address empty to turn alerts off.',
+    'admin.audit.alert_status_on' => 'Alerts are on.',
+    'admin.audit.alert_status_off' => 'Alerts are off.',
+    'admin.audit.alert_saved' => 'Alert settings saved.',
+    'admin.audit.alert_bad' => 'That is not an email address.',
 ];

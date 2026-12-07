@@ -43,6 +43,7 @@ final class AuditLogger
         private readonly PDO         $pdo,
         private readonly UserSession $session,
         private readonly Request     $request,
+        private readonly ?AuditAlert $alert = null,
     ) {}
 
     /**
@@ -114,6 +115,7 @@ final class AuditLogger
             )->execute([':v' => (string) ($count + 1), ':k' => self::ANCHOR_COUNT]);
 
             if ($owns) { $this->pdo->commit(); }
+            $this->alert?->notify($action, $resource, $detail, $username, $ip);
             return Result::ok(true);
         } catch (\Throwable $e) {
             if ($owns && $this->pdo->inTransaction()) {

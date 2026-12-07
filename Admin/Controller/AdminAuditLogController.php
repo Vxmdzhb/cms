@@ -3,7 +3,13 @@ declare(strict_types=1);
 
 namespace AstrX\Admin\Controller;
 
+use AstrX\Admin\AuditAlert;
 use AstrX\Admin\AuditLogger;
+use AstrX\Csrf\CsrfHandler;
+use AstrX\Http\Response;
+use AstrX\Session\FlashBag;
+use AstrX\Session\PrgHandler;
+use AstrX\User\UserSession;
 use AstrX\Auth\Gate;
 use AstrX\Http\Request;
 use AstrX\Routing\UrlGenerator;
@@ -40,6 +46,11 @@ final class AdminAuditLogController extends AbstractController
         private readonly PDO                   $pdo,
         private readonly Translator            $t,
         private readonly AuditLogger           $audit,
+        private readonly AuditAlert            $alert,
+        private readonly CsrfHandler           $csrf,
+        private readonly PrgHandler            $prg,
+        private readonly FlashBag              $flash,
+        private readonly UserSession           $session,
     ) {
         parent::__construct($collector);
     }
@@ -62,6 +73,19 @@ final class AdminAuditLogController extends AbstractController
         $this->ctx->set('chain_broken_id', $chain['broken_id']);
 
         $slug = $this->page->resolvedUrlId($this->t);
+        $selfUrl = $this->urlGen->toPage($slug);
+        $prgToken = $this->request->query()->get($this->prg->tokenQueryKey());
+        if (is_string($prgToken) && $prgToken !== '') {
+            $this->saveAlerts($this->prg->pull($prgToken) ?? []);
+            Response::redirect($selfUrl)->send()->drainTo($this->collector);
+            exit;
+        }
+        $alert = $this->alert->settings();
+        $this->ctx->set('alert_to',      $alert['to']);
+        $this->ctx->set('alert_actions', $alert['actions']);
+        $this->ctx->set('alert_on',      $alert['to'] !== '');
+        $this->ctx->set('prg_id',        $this->prg->createId($selfUrl));
+        $this->ctx->set('csrf_token',    $this->csrf->generate('audit_alert'));
         $page       = max(1, self::queryInt($this->request, 'pn', self::queryInt($this->request, 'page', 1)));
         $filterUser = trim((is_scalar($vuser = $this->request->query()->get('user') ?? '') ? (string)$vuser : ''));
         $filterAct  = trim((is_scalar($vaction = $this->request->query()->get('action') ?? '') ? (string)$vaction : ''));
@@ -136,8 +160,38 @@ final class AdminAuditLogController extends AbstractController
         }
     }
 
+    /** @param array<array-key,mixed> $posted */
+    private function saveAlerts(array $posted): void
+    {
+        $str = static fn (string $k): string => is_string($posted[$k] ?? null) ? $posted[$k] : '';
+        $csrf = $this->csrf->verify('audit_alert', $str('_csrf'));
+        if (!$csrf->isOk()) {
+            $csrf->drainTo($this->collector);
+            return;
+        }
+        $before = $this->alert->settings();
+        if (!$this->alert->save($str('alert_to'), $str('alert_actions'))) {
+            $this->flash->set('error', $this->t->t('admin.audit.alert_bad'));
+            return;
+        }
+        $after = $this->alert->settings();
+        // The change is logged (and mailed to the new address when it is
+        // watched); the old address hears of it too, so a session that turns
+        // alerts off or sends them elsewhere can't do so quietly.
+        $what = $before['to'] . ' -> ' . $after['to'];
+        $this->audit->log('audit.alerts', $what, $after['actions'])->drainTo($this->collector);
+        if ($before['to'] !== '' && $before['to'] !== $after['to']) {
+            $this->alert->send($before['to'], 'audit.alerts', $what, $after['actions'], $this->session->username(), $this->request->ip());
+        }
+        $this->flash->set('success', $this->t->t('admin.audit.alert_saved'));
+    }
+
     private function setI18n(): void
     {
+        foreach (['alert_heading', 'alert_intro', 'alert_to_label', 'alert_actions_label', 'alert_actions_hint', 'alert_status_on', 'alert_status_off'] as $k) {
+            $this->ctx->set('lbl_' . $k, $this->t->t('admin.audit.' . $k));
+        }
+        $this->ctx->set('btn_save', $this->t->t('admin.btn.save'));
         $this->ctx->set('heading',          $this->t->t('admin.audit.heading'));
         $this->ctx->set('label_user',       $this->t->t('admin.field.username'));
         $this->ctx->set('label_action',     $this->t->t('admin.audit.action'));

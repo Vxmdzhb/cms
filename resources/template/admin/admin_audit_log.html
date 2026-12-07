@@ -4,6 +4,21 @@
 {{#chain_broken}}<p class="warning"><strong>{{chain_label_broken}} #{{chain_broken_id}}</strong></p>{{/chain_broken}}
 {{#chain_intact}}<p><small>{{chain_label_intact}} ({{chain_checked}})</small></p>{{/chain_intact}}
 
+<details>
+  <summary><strong>{{lbl_alert_heading}}</strong> — {{#alert_on}}{{lbl_alert_status_on}}{{/alert_on}}{{^alert_on}}{{lbl_alert_status_off}}{{/alert_on}}</summary>
+  <p><small>{{lbl_alert_intro}}</small></p>
+  <form method="POST" action="{{filter_url}}">
+    <input type="hidden" name="prg_id" value="{{prg_id}}">
+    <input type="hidden" name="_csrf" value="{{csrf_token}}">
+    <p><label for="alert_to">{{lbl_alert_to_label}}:</label>
+       <input type="email" name="alert_to" id="alert_to" value="{{alert_to}}" class="input" maxlength="320"></p>
+    <p><label for="alert_actions">{{lbl_alert_actions_label}}:</label>
+       <input type="text" name="alert_actions" id="alert_actions" value="{{alert_actions}}" class="input" size="80" maxlength="1000" aria-describedby="alert_actions_hint">
+       <br><small id="alert_actions_hint">{{lbl_alert_actions_hint}}</small></p>
+    <p><input type="submit" value="{{btn_save}}" class="input"></p>
+  </form>
+</details>
+
 {{! ── Filter form ──────────────────────────────────────────────────────── }}
 <form method="GET" action="{{filter_url}}">
   {{#route_fields}}<input type="hidden" name="{{name}}" value="{{value}}">{{/route_fields}}

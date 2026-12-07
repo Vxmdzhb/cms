@@ -684,4 +684,13 @@ return [
     'admin.pages.intro' => 'Ogni pagina del sito — quelle che aggiungono il codice e i moduli, con controller, modello e menu. Gli articoli del blog si scrivono in Admin → Blog.',
     'admin.pages.address' => 'Indirizzo',
     'admin.pages.module' => 'Modulo',
+    'admin.audit.alert_heading' => 'Avvisi via email',
+    'admin.audit.alert_intro' => 'Scrivi a un indirizzo appena viene registrata una di queste azioni, così un\'azione che non hai fatto tu viene notata il giorno stesso. Anche la modifica di queste impostazioni viene segnalata, pure al vecchio indirizzo.',
+    'admin.audit.alert_to_label' => 'Invia a',
+    'admin.audit.alert_actions_label' => 'Azioni',
+    'admin.audit.alert_actions_hint' => 'Prefissi delle azioni, separati da spazi: "panic." copre tutte le azioni di panico. Lascia vuoto l\'indirizzo per spegnere gli avvisi.',
+    'admin.audit.alert_status_on' => 'Gli avvisi sono attivi.',
+    'admin.audit.alert_status_off' => 'Gli avvisi sono spenti.',
+    'admin.audit.alert_saved' => 'Impostazioni degli avvisi salvate.',
+    'admin.audit.alert_bad' => 'Questo non è un indirizzo email.',
 ];
