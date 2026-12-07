@@ -231,6 +231,14 @@
 </form>
 <hr>
 {{/show_theme_picker}}
+<h3>{{settings_export}}</h3>
+<form method="POST">
+  <input type="hidden" name="prg_id" value="{{&prg.export_data}}">
+  <input type="hidden" name="_csrf"  value="{{&csrf.export_data}}">
+  <input type="hidden" name="action" value="export_data">
+  <p>{{settings_export_hint}}<br><input type="submit" value="{{settings_export_go}}" class="input"></p>
+</form>
+
 <h3>{{settings_delete}}</h3>
 {{#key_only}}<p>{{key_only_needs_password}}</p>{{/key_only}}
 {{^key_only}}

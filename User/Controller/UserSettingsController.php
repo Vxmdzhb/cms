@@ -56,6 +56,7 @@ final class UserSettingsController extends AbstractController
         private readonly EmailService          $emailService,
         private readonly ZkpService            $zkp,
         private readonly FlashBag              $flash,
+        private readonly \AstrX\User\AccountExport $export,
     ) {
         parent::__construct($collector);
     }
@@ -319,6 +320,16 @@ final class UserSettingsController extends AbstractController
                 }
                 break;
 
+            case 'export_data':
+                // The download answers this request; the page stays where it is.
+                $response = Response::text($this->export->json($hexId));
+                $h = $response->headers();
+                $h->set('Content-Type', 'application/json; charset=utf-8');
+                $h->set('Content-Disposition', 'attachment; filename="account-export-' . gmdate('Y-m-d') . '.json"');
+                $h->set('Cache-Control', 'no-store');
+                $h->set('X-Content-Type-Options', 'nosniff');
+                $response->send()->drainTo($this->collector);
+                exit;
             case 'delete_account':
                 // Users may choose soft_redact (keeps data) or hard_redact (wipes PII).
                 // full_delete and keep_suspended are reserved for admins.
@@ -369,7 +380,7 @@ final class UserSettingsController extends AbstractController
         $actions = [
             'change_username', 'change_display_name', 'change_recovery_email',
             'change_password', 'verify_email', 'set_avatar', 'remove_avatar',
-            'delete_account', 'change_theme', 'create_api_key', 'revoke_api_key',
+            'delete_account', 'export_data', 'change_theme', 'create_api_key', 'revoke_api_key',
             'enroll_zkp', 'revoke_zkp', 'set_password',
         ];
         $csrfTokens = [];
@@ -510,6 +521,9 @@ final class UserSettingsController extends AbstractController
         $this->ctx->set('settings_verify_email',   $this->t->t('user.settings.verify_email'));
         $this->ctx->set('settings_verify_desc',    $this->t->t('user.settings.verify_desc'));
         $this->ctx->set('settings_delete',         $this->t->t('user.settings.delete'));
+        $this->ctx->set('settings_export',         $this->t->t('user.settings.export'));
+        $this->ctx->set('settings_export_hint',    $this->t->t('user.settings.export_hint'));
+        $this->ctx->set('settings_export_go',      $this->t->t('user.settings.export_go'));
         $this->ctx->set('settings_delete_confirm', $this->t->t('user.settings.delete_confirm'));
         $this->ctx->set('settings_submit',         $this->t->t('user.settings.submit'));
         $this->ctx->set('settings_theme',          $this->t->t('user.settings.theme'));

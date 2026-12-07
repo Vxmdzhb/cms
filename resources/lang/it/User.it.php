@@ -331,4 +331,7 @@ return [
     'report.admin.cannot_ban' => 'Quell\'account non può essere bannato da qui (un amministratore, un moderatore, te stesso, o non esiste più).',
     'report.admin.action_failed' => 'Non ha funzionato. Non è cambiato niente.',
     'report.admin.deleted_account' => '(account eliminato)',
+    'user.settings.export' => 'I tuoi dati',
+    'user.settings.export_hint' => 'Scarica tutto ciò che il sito conserva di quanto hai scritto o che descrive il tuo account, in un unico file JSON: i dati dell\'account, i commenti, gli articoli, i messaggi in chat e i post nelle board. Password, chiavi e token non sono mai inclusi.',
+    'user.settings.export_go' => 'Scarica i miei dati',
 ];

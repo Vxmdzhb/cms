@@ -335,4 +335,7 @@ return [
     'report.admin.cannot_ban' => 'That account cannot be banned from here (an admin, a moderator, yourself, or gone).',
     'report.admin.action_failed' => 'That did not work. Nothing was changed.',
     'report.admin.deleted_account' => '(deleted account)',
+    'user.settings.export' => 'Your data',
+    'user.settings.export_hint' => 'Download everything the site holds that you wrote or that describes your account, as one JSON file: your account details, comments, blog posts, chat messages and board posts. Passwords, keys and tokens are never included.',
+    'user.settings.export_go' => 'Download my data',
 ];
