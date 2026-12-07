@@ -1,0 +1,14 @@
+<h2>{{lbl_heading}}</h2>
+<p>{{lbl_intro}}</p>
+{{^has_notifications}}<p><em>{{lbl_none}}</em></p>{{/has_notifications}}
+{{#has_notifications}}
+<ul class="notifications">
+{{#notifications}}
+  <li class="comment-box{{#is_new}} notification-new{{/is_new}}">
+    {{#is_new}}<strong>[{{lbl_new}}]</strong> {{/is_new}}{{what}} <small>{{at}}</small>
+    {{#text}}<blockquote>{{text}}</blockquote>{{/text}}
+    {{#url}}<a href="{{url}}">{{lbl_open}}</a>{{/url}}
+  </li>
+{{/notifications}}
+</ul>
+{{/has_notifications}}

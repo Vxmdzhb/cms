@@ -334,4 +334,13 @@ return [
     'user.settings.export' => 'I tuoi dati',
     'user.settings.export_hint' => 'Scarica tutto ciò che il sito conserva di quanto hai scritto o che descrive il tuo account, in un unico file JSON: i dati dell\'account, i commenti, gli articoli, i messaggi in chat e i post nelle board. Password, chiavi e token non sono mai inclusi.',
     'user.settings.export_go' => 'Scarica i miei dati',
+    'user.notifications.heading' => 'Notifiche',
+    'user.notifications.intro' => 'Risposte ai tuoi commenti, commenti che ti menzionano e iscrizioni con i tuoi codici di invito. Aprire questa pagina le segna come lette.',
+    'user.notifications.none' => 'Ancora niente.',
+    'user.notifications.new' => 'nuova',
+    'user.notifications.open' => 'Apri',
+    'user.notifications.someone' => 'Qualcuno',
+    'user.notifications.reply' => '{who} ha risposto al tuo commento',
+    'user.notifications.mention' => '{who} ti ha menzionato',
+    'user.notifications.invite' => '{who} si è iscritto con il tuo codice di invito',
 ];

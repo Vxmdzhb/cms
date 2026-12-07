@@ -338,4 +338,13 @@ return [
     'user.settings.export' => 'Your data',
     'user.settings.export_hint' => 'Download everything the site holds that you wrote or that describes your account, as one JSON file: your account details, comments, blog posts, chat messages and board posts. Passwords, keys and tokens are never included.',
     'user.settings.export_go' => 'Download my data',
+    'user.notifications.heading' => 'Notifications',
+    'user.notifications.intro' => 'Replies to your comments, comments that mention you, and sign-ups with your invite codes. Opening this page marks them read.',
+    'user.notifications.none' => 'Nothing yet.',
+    'user.notifications.new' => 'new',
+    'user.notifications.open' => 'Open',
+    'user.notifications.someone' => 'Someone',
+    'user.notifications.reply' => '{who} replied to your comment',
+    'user.notifications.mention' => '{who} mentioned you',
+    'user.notifications.invite' => '{who} signed up with your invite code',
 ];
